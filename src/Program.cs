@@ -4,6 +4,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Threading;
 using System.Windows.Forms;
+using L = Pravka.Localization;
 
 namespace Pravka {
  static class Program {
@@ -19,12 +20,17 @@ namespace Pravka {
     Application.SetCompatibleTextRenderingDefault(false);
     return IntegrationTests.Run(root, args.Length > 1 ? args[1] : Path.Combine(root, "integration-tests.txt"));
    }
+   if (args.Length > 0 && args[0] == "--localization-test") {
+    Application.EnableVisualStyles();
+    Application.SetCompatibleTextRenderingDefault(false);
+    return LocalizationTests.Run(args.Length > 1 ? args[1] : Path.Combine(root, "localization-tests.txt"));
+   }
    if (args.Length > 0 && args[0] == "--render-ui") {
     string output = args.Length > 1 ? args[1] : Path.Combine(root, "ui-preview.png");
     try {
      Application.EnableVisualStyles();
      Application.SetCompatibleTextRenderingDefault(false);
-     using (var form = new MainForm(root, false, true)) {
+     using (var form = new MainForm(root, false, true, args.Length > 3 ? args[3] : null)) {
      form.ShowInTaskbar = false; form.StartPosition = FormStartPosition.Manual;
      form.Location = new Point(-3000, -3000); form.Opacity = 0.02;
      form.Show(); form.Refresh(); Application.DoEvents();
@@ -41,10 +47,11 @@ namespace Pravka {
     catch (Exception error) { File.WriteAllText(output + ".error.txt", error.ToString()); return 1; }
    }
 
+   L.SetLanguage(L.ReadLanguage(Path.Combine(root, "settings.txt")));
    bool fresh;
    using (var mutex = new Mutex(true, "Local\\Pravka", out fresh)) {
     if (!fresh) {
-     MessageBox.Show("Правка уже работает — ищи её значок рядом с часами.", "Правка");
+     MessageBox.Show(L.Text("error.already"), L.Text("app.name"));
      return 0;
     }
     Application.EnableVisualStyles();
@@ -54,7 +61,7 @@ namespace Pravka {
      Application.Run(new MainForm(root, background)); return 0;
     }
     catch (Exception error) {
-     MessageBox.Show("Не удалось запустить Правку.\n\n" + error.Message, "Правка");
+     MessageBox.Show(L.Text("error.start", error.Message), L.Text("app.name"));
      return 1;
     }
    }

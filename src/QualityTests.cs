@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -41,7 +41,7 @@ namespace Pravka {
     else if (decision.Text == input) result.Unchanged++;
     else {
      result.Wrong++;
-     if (result.Samples.Count < 8) result.Samples.Add(input + " -> " + decision.Text + " (ожидалось " + target + ")");
+     if (result.Samples.Count < 8) result.Samples.Add(input + " -> " + decision.Text + " (expected " + target + ")");
     }
    }
    return result;
@@ -66,28 +66,28 @@ namespace Pravka {
    };
 
    string[] russian = Words(root, "ru", 1000), english = Words(root, "en", 500);
-   assert("русская выборка загружена", russian.Length == 1000, "слов=" + russian.Length);
-   assert("английская выборка загружена", english.Length == 500, "слов=" + english.Length);
-   assert("расширенный словарь загружен", engine.Count >= 190000, "форм=" + engine.Count);
+   assert("Russian sample loaded", russian.Length == 1000, "words=" + russian.Length);
+   assert("English sample loaded", english.Length == 500, "words=" + english.Length);
+   assert("Extended dictionary loaded", engine.Count >= 190000, "forms=" + engine.Count);
 
    foreach (string language in new[] { "RU", "EN" }) {
     string[] words = language == "RU" ? russian : english;
     foreach (string kind in new[] { "swap", "drop", "double" }) {
      Result result = Probe(engine, words, kind); cases += result.Total;
-     string details = "всего=" + result.Total + ", исправлено=" + result.Exact
-      + ", оставлено=" + result.Unchanged + ", неверно=" + result.Wrong;
-     assert(language + " " + kind + ": нет ошибочных автозамен", result.Wrong == 0, details);
+     string details = "total=" + result.Total + ", corrected=" + result.Exact
+      + ", unchanged=" + result.Unchanged + ", incorrect=" + result.Wrong;
+     assert(language + " " + kind + ": no incorrect replacements", result.Wrong == 0, details);
      int minimum = kind == "swap" ? (language == "RU" ? 950 : 460)
       : kind == "double" ? (language == "RU" ? 940 : 460)
       : language == "RU" ? 100 : 0;
-     assert(language + " " + kind + ": полезные исправления", result.Exact >= minimum, details + ", минимум=" + minimum);
+     assert(language + " " + kind + ": useful corrections", result.Exact >= minimum, details + ", minimum=" + minimum);
      foreach (string sample in result.Samples) lines.Add("  " + sample);
     }
 
     int changed = 0;
     foreach (string word in words) if (engine.Check(word, true, true).Text != word) changed++;
     cases += words.Length;
-    assert(language + ": правильные слова не меняются", changed == 0, "изменено=" + changed + "/" + words.Length);
+    assert(language + ": correct words remain unchanged", changed == 0, "changed=" + changed + "/" + words.Length);
    }
 
    watch.Stop();

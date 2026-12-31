@@ -1,59 +1,59 @@
-# Изменения
+# Changelog
 
-## В разработке
+## Unreleased
 
-- Временная пауза на 5, 15 или 30 минут из трея; автоматическое возобновление и досрочная отмена.
-- Во время выключенных исправлений приложение не накапливает частично введённые слова; при возобновлении временной паузы пропускается текущий фрагмент, чтобы не исправлять его частично.
-- Зафиксирован формат LF для файлов словарей и контрольных сумм: свежий клон на Windows теперь проверяется независимо от core.autocrlf. Содержимое словарей не менялось.
+- Timed pauses of 5, 15 or 30 minutes from the system tray, with automatic resumption and early cancellation.
+- When corrections are disabled, the app no longer accumulates partially typed words; after a timed pause, it skips the current fragment to avoid correcting it only partially.
+- Dictionary and checksum files now use LF line endings, so a fresh clone on Windows can be verified independently of `core.autocrlf`. The dictionary contents are unchanged.
+- Manage saved exceptions from the tray menu: view and remove individual words with reliable persistence.
+- English is now the default interface language, with a live English/Russian/French/German language selector. The README is available in all four languages. The autocorrection engine still supports Russian and English.
 
-- Управление сохранёнными исключениями через меню в трее: просмотр и удаление отдельных слов с надёжным сохранением.
+## 0.4.1 — wider interface and safer dictionary
 
-## 0.4.1 — широкий интерфейс и безопасный словарь
+- The window is wider, so the “Autocorrection on the fly” heading is no longer clipped.
+- Added recognition of 150,000 Russian word forms and a list of modern technical terms.
+- Moved 223 verified common typos into the open `data/corrections.txt` file.
+- Ambiguous alternatives are displayed as suggestions; automatic replacement requires high confidence.
+- Added a reproducible stress test with 6,000 correct-word and generated-typo cases.
+- The end-to-end test now checks the general replacement path through UI Automation and SendInput separately.
+- `Ctrl+A` followed by Backspace no longer adds the previous correction to user exceptions.
 
-- Окно стало шире, заголовок «Автокоррекция на лету» больше не обрезается.
-- Добавлено распознавание 150 000 русских словоформ и список современных технических слов.
-- 223 проверенные частые опечатки вынесены в открытый файл `data/corrections.txt`.
-- Неоднозначные варианты показываются как подсказка, а автоматическая замена требует уверенного результата.
-- Добавлен воспроизводимый стресс-тест на 6 000 правильных слов и искусственных опечаток.
-- Сквозной тест теперь отдельно проверяет универсальную замену через UI Automation и SendInput.
-- `Ctrl+A`, затем Backspace больше не добавляет предыдущее исправление в пользовательские исключения.
+## 0.4.0 — working automatic layout switching and a new interface
 
-## 0.4.0 — рабочая автораскладка и новый интерфейс
+- Fixed the first word after `Alt+Shift`, `Ctrl+Shift`, `Win+Space` and focus changes.
+- After `ghbdtn → привет`, the app actually switches the active field to the Russian layout; the reverse direction switches it to English.
+- Backspace after a correction restores the original text and previous layout.
+- Added an end-to-end test for the real keyboard hook, text replacement in an input field and HKL switching.
+- New compact light interface with functional Home, Settings and About Pravka pages.
 
-- Исправлено первое слово после `Alt+Shift`, `Ctrl+Shift`, `Win+Space` и смены фокуса.
-- После `ghbdtn → привет` программа действительно переключает активное поле на RU; обратное направление переключает на EN.
-- Backspace после замены возвращает исходный текст и прежнюю раскладку.
-- Добавлен сквозной тест настоящего клавиатурного хука, замены в поле и смены HKL.
-- Новый компактный светлый интерфейс с рабочими страницами «Главная», «Настройки» и «О Правке».
+## 0.3.1 — correcting phrases typed with the wrong keyboard layout
 
-## 0.3.1 — исправление фраз в неверной раскладке
+- Pravka no longer switches the Windows keyboard layout after the first corrected word.
+- Phrases are corrected sequentially: `xnj ltkftim` → `что делаешь`.
+- The input field is checked again when a space is typed, and the background check no longer erases the word being entered.
 
-- Правка больше не переключает раскладку Windows после первого исправленного слова.
-- Фразы исправляются последовательно: `xnj ltkftim` → `что делаешь`.
-- Поле ввода повторно проверяется в момент пробела, а фоновая проверка больше не стирает набираемое слово.
+## 0.3.0 — smarter corrections and a better 4K experience
 
-## 0.3.0 — умнее и нормально выглядит на 4K
+- Proper DPI scaling: cards, text and buttons no longer overlap.
+- General search for one or two errors using the frequency dictionary.
+- Letter transpositions, adjacent-key typos and duplicated capital letters.
+- Layout correction verified using real typing: `ghbdtn` → `привет`.
+- Backspace saves user exceptions across app restarts.
+- Fixed typing after `Ctrl+A` and Backspace.
 
-- Настоящее DPI-масштабирование: карточки, текст и кнопки больше не перекрываются.
-- Общий поиск одной или двух ошибок по частотному словарю.
-- Перестановки, соседние клавиши и двойные заглавные.
-- Исправление раскладки проверено живым вводом: `ghbdtn` → `привет`.
-- Backspace сохраняет пользовательское исключение между запусками.
-- Исправлен ввод после `Ctrl+A` и Backspace.
+## 0.2.0 — corrections in any standard editable field
 
-## 0.2.0 — исправления в любых обычных полях
+- Access to editable fields through Windows Accessibility.
+- Replacement through the safe RichEdit API or tagged synthetic input.
+- Checks triggered by spaces and punctuation.
+- New compact interface and custom executable/system-tray icon.
+- Fixed the correction `дила` → `дела`.
 
-- Подключение к редактируемым полям через Windows Accessibility.
-- Замена через безопасный RichEdit API или помеченный синтетический ввод.
-- Проверка по пробелу и знакам препинания.
-- Новый компактный интерфейс и собственная иконка EXE/трея.
-- Исправлена ошибка `дила` → `дела`.
+## 0.1.1 — preparing the public preview
 
-## 0.1.1 — подготовка публичного preview
-
-- Поиск опечаток в словах от четырёх букв, с учётом соседних клавиш.
-- Регрессионные примеры `деоа → дела` и `слвоо → слово`, без готовых правил для этих пар.
-- Однократная замена слова через RichEdit вместо быстрой имитации ввода букв.
-- Отмена последней замены по Backspace.
-- 34 теста движка, скрипты сборки, проверки и подготовки архива.
-- Документация реальной совместимости, лицензия кода и атрибуция данных.
+- Typo detection in words of four or more letters, taking adjacent keys into account.
+- Regression examples `деоа → дела` and `слвоо → слово`, without hardcoded rules for these pairs.
+- Single-operation text replacement through RichEdit instead of rapidly simulating individual keystrokes.
+- Undo the last replacement with Backspace.
+- 34 engine tests, plus build, test and packaging scripts.
+- Documentation of actual compatibility, code licensing and data attribution.

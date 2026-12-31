@@ -112,7 +112,8 @@ namespace Pravka {
 
  sealed class Toggle : Control {
   bool value, hover;
-  readonly string title, note, glyph;
+  string title, note;
+  readonly string glyph;
   public event EventHandler CheckedChanged;
   public bool Checked {
    get { return value; }
@@ -124,6 +125,9 @@ namespace Pravka {
    SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer, true);
    BackColor = Color.Transparent; Cursor = Cursors.Hand; TabStop = true;
    AccessibleRole = AccessibleRole.CheckButton; AccessibleName = title;
+  }
+  internal void SetLabels(string newTitle, string newNote) {
+   title = newTitle; note = newNote; AccessibleName = newTitle; Invalidate();
   }
   protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
   protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }

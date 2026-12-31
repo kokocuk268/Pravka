@@ -1,11 +1,13 @@
-using System;
+﻿using System;
 using System.Drawing;
+using System.Collections.Generic;
+using L = Pravka.Localization;
 using System.IO;
 using System.Windows.Forms;
 
 namespace Pravka {
  sealed class MainForm : Form {
-  const string Version = "0.4.1";
+  const string Version = "0.4.2";
   readonly string config;
   readonly float scale;
   readonly Toggle master, spelling, layout;
@@ -14,6 +16,8 @@ namespace Pravka {
   readonly NavButton homeNav, settingsNav, aboutNav;
   readonly Panel homePage, settingsPage, aboutPage;
   readonly Timer uiTimer;
+  readonly ComboBox languageBox;
+  readonly List<Action> localized = new List<Action>();
   readonly TimedPause timedPause = new TimedPause();
   ToolStripMenuItem timedPauseMenu, resumeMenu;
   Controller controller;
@@ -32,14 +36,43 @@ namespace Pravka {
    };
   }
 
+  void Bind(Action update) { localized.Add(update); update(); }
+
+  void BindText(Control control, string key, params object[] args) {
+   Bind(() => {
+    control.Text = L.Text(key, args);
+    control.AccessibleName = control.Text; control.Invalidate();
+   });
+  }
+
+  Label LocalLabel(string key, float size, Color color, FontStyle style, int x, int y, int width, int height, params object[] args) {
+   var label = TextLabel("", size, color, style, x, y, width, height);
+   BindText(label, key, args);
+   return label;
+  }
+
+  void BindToggle(Toggle toggle, string titleKey, string noteKey) {
+   Bind(() => toggle.SetLabels(L.Text(titleKey), L.Text(noteKey)));
+  }
+
+  ToolStripMenuItem LocalMenu(ToolStripItemCollection items, string key, EventHandler click, params object[] args) {
+   var item = new ToolStripMenuItem();
+   Bind(() => item.Text = L.Text(key, args));
+   if (click != null) item.Click += click;
+   items.Add(item);
+   return item;
+  }
+
   public MainForm(string root, bool startHidden) : this(root, startHidden, false) { }
 
-  internal MainForm(string root, bool startHidden, bool preview) {
+  internal MainForm(string root, bool startHidden, bool preview, string previewLanguage = null) {
+   config = Path.Combine(root, "settings.txt");
+   L.SetLanguage(previewLanguage ?? L.ReadLanguage(config));
    AutoScaleMode = AutoScaleMode.None;
    Font = new Font("Segoe UI", 9F);
    using (Graphics graphics = CreateGraphics()) scale = Math.Max(1F, graphics.DpiX / 96F);
 
-   Text = "Правка";
+   Bind(() => Text = L.Text("app.name"));
    ForeColor = Palette.Text;
    BackColor = Palette.Window;
    FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -49,7 +82,6 @@ namespace Pravka {
    MinimumSize = Size;
    MaximumSize = Size;
    try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { Icon = SystemIcons.Application; }
-   config = Path.Combine(root, "settings.txt");
 
    var sidebar = new Panel { Location = P(0, 0), Size = Z(100, 480), BackColor = Palette.Sidebar };
    var main = new SoftPanel { Location = P(100, 0), Size = Z(480, 480) };
@@ -57,22 +89,24 @@ namespace Pravka {
 
    var sideLogo = new LogoControl { Location = P(29, 17), Size = Z(42, 42) };
    sidebar.Controls.Add(sideLogo);
-   sidebar.Controls.Add(TextLabel("Правка", 10F, Palette.Text, FontStyle.Bold, 22, 64, 60, 20));
+   sidebar.Controls.Add(LocalLabel("app.name", 10F, Palette.Text, FontStyle.Bold, 22, 64, 60, 20));
    sidebar.Controls.Add(TextLabel("v" + Version, 7.6F, Palette.Muted, FontStyle.Regular, 22, 84, 60, 16));
 
-   homeNav = new NavButton("Главная", "⌂") { Location = P(8, 118), Size = Z(84, 38), Selected = true };
-   settingsNav = new NavButton("Настройки", "⚙") { Location = P(8, 162), Size = Z(84, 38) };
-   aboutNav = new NavButton("О Правке", "ⓘ") { Location = P(8, 206), Size = Z(84, 38) };
+   homeNav = new NavButton(L.Text("nav.home"), "⌂") { Name = "navHome", Location = P(8, 118), Size = Z(84, 38), Selected = true };
+   settingsNav = new NavButton(L.Text("nav.settings"), "⚙") { Location = P(8, 162), Size = Z(84, 38) };
+   aboutNav = new NavButton(L.Text("nav.about"), "ⓘ") { Location = P(8, 206), Size = Z(84, 38) };
+   BindText(homeNav, "nav.home"); BindText(settingsNav, "nav.settings"); BindText(aboutNav, "nav.about");
    sidebar.Controls.Add(homeNav); sidebar.Controls.Add(settingsNav); sidebar.Controls.Add(aboutNav);
    sidebar.Controls.Add(TextLabel("♥", 11F, Color.FromArgb(120, 135, 173), FontStyle.Regular, 17, 423, 18, 20));
-   sidebar.Controls.Add(TextLabel("Текст\nлучше", 7.3F, Palette.Muted, FontStyle.Regular, 36, 421, 56, 34));
+   sidebar.Controls.Add(LocalLabel("sidebar.slogan", 7.3F, Palette.Muted, FontStyle.Regular, 36, 421, 56, 34));
 
    var hero = new Panel { Location = P(0, 0), Size = Z(480, 88), BackColor = Color.Transparent };
    hero.Controls.Add(new LogoControl { Location = P(14, 16), Size = Z(52, 52) });
-   hero.Controls.Add(new Badge { Text = "ПРАВКА " + Version, Location = P(78, 10), Size = Z(92, 18) });
-   hero.Controls.Add(TextLabel("Автокоррекция на лету", 19F, Palette.Text, FontStyle.Bold, 78, 28, 382, 32));
-   hero.Controls.Add(TextLabel("Русский + English  ·  без сочетаний клавиш", 8.5F, Palette.Muted, FontStyle.Regular, 79, 61, 360, 20));
-   hero.Controls.Add(TextLabel("пиши легко  ♡", 7.5F, Color.FromArgb(111, 92, 226), FontStyle.Italic, 374, 10, 88, 18));
+   var heroBadge = new Badge { Location = P(78, 10), Size = Z(92, 18) };
+   BindText(heroBadge, "hero.badge", Version); hero.Controls.Add(heroBadge);
+   hero.Controls.Add(LocalLabel("hero.title", 19F, Palette.Text, FontStyle.Bold, 78, 28, 382, 32));
+   hero.Controls.Add(LocalLabel("hero.subtitle", 8.5F, Palette.Muted, FontStyle.Regular, 79, 61, 360, 20));
+   hero.Controls.Add(LocalLabel("hero.tag", 7.5F, Color.FromArgb(111, 92, 226), FontStyle.Italic, 374, 10, 88, 18));
    main.Controls.Add(hero);
 
    var host = new Panel { Location = P(0, 88), Size = Z(480, 392), BackColor = Color.Transparent };
@@ -84,32 +118,34 @@ namespace Pravka {
 
    var statusCard = new RoundedPanel { Location = P(14, 3), Size = Z(452, 46), Radius = U(13) };
    statusCard.Controls.Add(new Pulse { Location = P(14, 12), Size = Z(22, 22) });
-   status = TextLabel("Готова к работе", 10F, Palette.Text, FontStyle.Bold, 49, 5, 382, 20);
-   count = TextLabel("Исправления применяются автоматически", 7.7F, Palette.Muted, FontStyle.Regular, 49, 25, 382, 16);
+   status = LocalLabel("status.ready", 10F, Palette.Text, FontStyle.Bold, 49, 5, 382, 20);
+   count = LocalLabel("status.initialCount", 7.7F, Palette.Muted, FontStyle.Regular, 49, 25, 382, 16);
+   status.AutoEllipsis = true;
    statusCard.Controls.Add(status); statusCard.Controls.Add(count); homePage.Controls.Add(statusCard);
 
-   master = new Toggle("Исправлять при наборе", "После пробела и знаков препинания", true, "⌨") {
+   master = new Toggle(L.Text("toggle.master"), L.Text("toggle.masterNote"), true, "⌨") {
     Location = P(14, 55), Size = Z(452, 46)
    };
-   spelling = new Toggle("Умные опечатки", "RU + EN · 1–2 ошибки", true, "Aa") {
+   spelling = new Toggle(L.Text("toggle.spelling"), L.Text("toggle.spellingNote"), true, "Aa") {
     Location = P(14, 107), Size = Z(222, 56)
    };
-   layout = new Toggle("Автораскладка", "ghbdtn → привет", true, "⚡") {
+   layout = new Toggle(L.Text("toggle.layout"), L.Text("toggle.layoutNote"), true, "⚡") {
     Location = P(244, 107), Size = Z(222, 56)
    };
+   BindToggle(master, "toggle.master", "toggle.masterNote"); BindToggle(spelling, "toggle.spelling", "toggle.spellingNote"); BindToggle(layout, "toggle.layout", "toggle.layoutNote");
    homePage.Controls.Add(master); homePage.Controls.Add(spelling); homePage.Controls.Add(layout);
 
    var testCard = new RoundedPanel { Location = P(14, 169), Size = Z(452, 102), Radius = U(13) };
-   testCard.Controls.Add(TextLabel("Проверь прямо здесь", 8.5F, Palette.Text, FontStyle.Bold, 12, 7, 245, 18));
+   testCard.Controls.Add(LocalLabel("home.try", 8.5F, Palette.Text, FontStyle.Bold, 12, 7, 245, 18));
    var test = new RichTextBox {
     Location = P(12, 29), Size = Z(428, 47), BorderStyle = BorderStyle.None, Multiline = true,
     DetectUrls = false, BackColor = Color.White, ForeColor = Palette.Text,
     Font = new Font("Segoe UI", 13F), AcceptsTab = false, MaxLength = 1000
    };
-   placeholder = TextLabel("Набери текст, и Правка его исправит…", 9F, Color.FromArgb(153, 165, 195), FontStyle.Regular, 17, 35, 360, 24);
+   placeholder = LocalLabel("home.placeholder", 9F, Color.FromArgb(153, 165, 195), FontStyle.Regular, 17, 35, 360, 24);
    placeholder.Cursor = Cursors.IBeam;
    testCard.Controls.Add(test); testCard.Controls.Add(placeholder); placeholder.BringToFront();
-   testCard.Controls.Add(TextLabel("Примеры:  ghbdtn  ·  дила?  ·  wrold", 7.4F, Palette.Muted, FontStyle.Regular, 13, 80, 338, 16));
+   testCard.Controls.Add(LocalLabel("home.examples", 7.4F, Palette.Muted, FontStyle.Regular, 13, 80, 338, 16));
    counter = TextLabel("0/1000", 7.4F, Palette.Muted, FontStyle.Regular, 382, 80, 55, 16);
    counter.TextAlign = ContentAlignment.TopRight; testCard.Controls.Add(counter);
    placeholder.Click += (s, e) => test.Focus();
@@ -118,28 +154,37 @@ namespace Pravka {
 
    var tip = new RoundedPanel { Location = P(14, 277), Size = Z(452, 44), Radius = U(12), Fill = Color.FromArgb(243, 248, 255), Border = Color.FromArgb(216, 229, 252) };
    tip.Controls.Add(TextLabel("💡", 11F, Palette.Accent, FontStyle.Regular, 13, 9, 27, 25));
-   tip.Controls.Add(TextLabel("Backspace после замены вернёт слово.\nПравка запомнит исключение.", 7.3F, Palette.Text, FontStyle.Regular, 44, 5, 390, 34));
+   tip.Controls.Add(LocalLabel("home.tip", 7.3F, Palette.Text, FontStyle.Regular, 44, 5, 390, 34));
    homePage.Controls.Add(tip);
    AddFooter(homePage);
 
-   settingsPage.Controls.Add(TextLabel("Настройки", 15F, Palette.Text, FontStyle.Bold, 14, 6, 300, 28));
-   settingsPage.Controls.Add(TextLabel("Изменения сохраняются автоматически", 8F, Palette.Muted, FontStyle.Regular, 15, 35, 330, 19));
-   settingsMaster = new Toggle("Исправлять при наборе", "Главный переключатель", true, "⌨") { Location = P(14, 62), Size = Z(452, 54) };
-   settingsSpelling = new Toggle("Умные опечатки", "Русский и английский", true, "Aa") { Location = P(14, 123), Size = Z(452, 54) };
-   settingsLayout = new Toggle("Автораскладка", "Исправляет слово и переключает RU/EN", true, "⚡") { Location = P(14, 184), Size = Z(452, 54) };
+   settingsPage.Controls.Add(LocalLabel("settings.title", 15F, Palette.Text, FontStyle.Bold, 14, 6, 300, 28));
+   settingsPage.Controls.Add(LocalLabel("settings.saved", 8F, Palette.Muted, FontStyle.Regular, 15, 35, 330, 19));
+   settingsMaster = new Toggle(L.Text("toggle.master"), L.Text("settings.masterNote"), true, "⌨") { Location = P(14, 62), Size = Z(452, 54) };
+   settingsSpelling = new Toggle(L.Text("toggle.spelling"), L.Text("settings.spellingNote"), true, "Aa") { Location = P(14, 123), Size = Z(452, 54) };
+   settingsLayout = new Toggle(L.Text("toggle.layout"), L.Text("settings.layoutNote"), true, "⚡") { Location = P(14, 184), Size = Z(452, 54) };
+   BindToggle(settingsMaster, "toggle.master", "settings.masterNote"); BindToggle(settingsSpelling, "toggle.spelling", "settings.spellingNote"); BindToggle(settingsLayout, "toggle.layout", "settings.layoutNote");
    settingsPage.Controls.Add(settingsMaster); settingsPage.Controls.Add(settingsSpelling); settingsPage.Controls.Add(settingsLayout);
    var startup = new RoundedPanel { Location = P(14, 246), Size = Z(452, 65), Radius = U(13) };
-   startup.Controls.Add(TextLabel("Запуск вместе с Windows", 9F, Palette.Text, FontStyle.Bold, 15, 9, 260, 20));
-   startup.Controls.Add(TextLabel("Используется ярлык Pravka.exe --background", 7.7F, Palette.Muted, FontStyle.Regular, 15, 32, 350, 19));
+   startup.Controls.Add(LocalLabel("settings.language", 9F, Palette.Text, FontStyle.Bold, 15, 10, 235, 21));
+   languageBox = new ComboBox {
+    Name = "languageSelector", Location = P(257, 9), Size = Z(180, 28), DropDownStyle = ComboBoxStyle.DropDownList,
+    Font = new Font("Segoe UI", 9F)
+   };
+   languageBox.Items.AddRange(L.LanguageNames);
+   languageBox.SelectedIndex = L.CurrentIndex;
+   Bind(() => languageBox.AccessibleName = L.Text("settings.language"));
+   startup.Controls.Add(languageBox);
+   startup.Controls.Add(LocalLabel("settings.startup", 7.7F, Palette.Muted, FontStyle.Regular, 15, 39, 420, 19));
    settingsPage.Controls.Add(startup); AddFooter(settingsPage);
 
-   aboutPage.Controls.Add(TextLabel("О программе", 15F, Palette.Text, FontStyle.Bold, 14, 6, 300, 28));
+   aboutPage.Controls.Add(LocalLabel("about.title", 15F, Palette.Text, FontStyle.Bold, 14, 6, 300, 28));
    var aboutCard = new RoundedPanel { Location = P(14, 48), Size = Z(452, 220), Radius = U(15) };
    aboutCard.Controls.Add(new LogoControl { Location = P(18, 18), Size = Z(58, 58) });
-   aboutCard.Controls.Add(TextLabel("Правка " + Version, 14F, Palette.Text, FontStyle.Bold, 90, 17, 250, 28));
-   aboutCard.Controls.Add(TextLabel("Бесплатный локальный автокорректор для Windows", 8F, Palette.Muted, FontStyle.Regular, 91, 48, 322, 30));
-   aboutCard.Controls.Add(TextLabel("✓  исправляет опечатки RU + EN\n✓  меняет неверную раскладку автоматически\n✓  не отправляет набранный текст в интернет\n✓  исходный код открыт по лицензии MIT", 8.5F, Palette.Text, FontStyle.Regular, 19, 92, 407, 94));
-   aboutCard.Controls.Add(TextLabel("190 000+ слов  ·  без аккаунта  ·  без телеметрии", 7.7F, Palette.Muted, FontStyle.Regular, 19, 191, 407, 20));
+   aboutCard.Controls.Add(LocalLabel("about.version", 14F, Palette.Text, FontStyle.Bold, 90, 17, 250, 28, Version));
+   aboutCard.Controls.Add(LocalLabel("about.description", 8F, Palette.Muted, FontStyle.Regular, 91, 48, 322, 30));
+   aboutCard.Controls.Add(LocalLabel("about.features", 8.5F, Palette.Text, FontStyle.Regular, 19, 92, 407, 94));
+   aboutCard.Controls.Add(LocalLabel("about.words", 7.7F, Palette.Muted, FontStyle.Regular, 19, 191, 407, 20));
    aboutPage.Controls.Add(aboutCard); AddFooter(aboutPage);
 
    homeNav.Click += (s, e) => ShowPage(homePage, homeNav);
@@ -148,9 +193,10 @@ namespace Pravka {
 
    ReadSettings();
    WirePair(master, settingsMaster); WirePair(spelling, settingsSpelling); WirePair(layout, settingsLayout);
+   languageBox.SelectedIndexChanged += (s, e) => ChangeLanguage();
 
    if (preview) {
-    status.Text = "Исправлено автоматически";
+    status.Text = L.Text("preview.corrected");
     count.Text = "xnj ltkftim  →  что делаешь";
     test.Text = "что делаешь";
     test.SelectionStart = test.TextLength;
@@ -161,7 +207,7 @@ namespace Pravka {
    Handle.ToString();
    controller = new Controller(this, engine);
    hint = new Hint();
-   controller.Suggest = value => hint.Display("Возможно: " + value);
+   controller.Suggest = value => hint.Display(L.Text("hint.maybe", value));
    controller.Changed = RefreshStatus;
    uiTimer = new Timer { Interval = 250 };
    uiTimer.Tick += (s, e) => {
@@ -172,25 +218,23 @@ namespace Pravka {
    uiTimer.Start();
 
    var menu = new ContextMenuStrip();
-   menu.Items.Add("Открыть Правку", null, (s, e) => Restore());
-   menu.Items.Add("Исключения…", null, (s, e) => {
+   LocalMenu(menu.Items, "menu.open", (s, e) => Restore());
+   LocalMenu(menu.Items, "menu.exceptions", (s, e) => {
     Restore();
     using (var dialog = new ExceptionManagerDialog(engine)) dialog.ShowDialog(this);
    });
-   menu.Items.Add("Пауза / продолжить", null, (s, e) => {
+   LocalMenu(menu.Items, "menu.toggle", (s, e) => {
     if (timedPause.UntilUtc.HasValue) ResumeTemporarily();
     else master.Checked = !master.Checked;
    });
-   timedPauseMenu = new ToolStripMenuItem("Пауза на время");
-   timedPauseMenu.DropDownItems.Add("5 минут", null, (s, e) => PauseFor(5));
-   timedPauseMenu.DropDownItems.Add("15 минут", null, (s, e) => PauseFor(15));
-   timedPauseMenu.DropDownItems.Add("30 минут", null, (s, e) => PauseFor(30));
-   menu.Items.Add(timedPauseMenu);
-   resumeMenu = new ToolStripMenuItem("Возобновить сейчас", null, (s, e) => ResumeTemporarily());
-   menu.Items.Add(resumeMenu);
+   timedPauseMenu = LocalMenu(menu.Items, "menu.timed", null);
+   LocalMenu(timedPauseMenu.DropDownItems, "menu.minutes", (s, e) => PauseFor(5), 5);
+   LocalMenu(timedPauseMenu.DropDownItems, "menu.minutes", (s, e) => PauseFor(15), 15);
+   LocalMenu(timedPauseMenu.DropDownItems, "menu.minutes", (s, e) => PauseFor(30), 30);
+   resumeMenu = LocalMenu(menu.Items, "menu.resume", (s, e) => ResumeTemporarily());
    menu.Items.Add(new ToolStripSeparator());
-   menu.Items.Add("Выключить", null, (s, e) => Quit());
-   tray = new NotifyIcon { Icon = Icon, Text = "Правка · включена", Visible = true, ContextMenuStrip = menu };
+   LocalMenu(menu.Items, "menu.exit", (s, e) => Quit());
+   tray = new NotifyIcon { Icon = Icon, Text = L.Text("tray.enabled"), Visible = true, ContextMenuStrip = menu };
    tray.DoubleClick += (s, e) => Restore();
    Apply();
    if (startHidden) Shown += (s, e) => Hide();
@@ -198,10 +242,12 @@ namespace Pravka {
   }
 
   void AddFooter(Panel page) {
-   page.Controls.Add(TextLabel("☾  Автопауза: IDE · терминалы · пароли", 7.6F, Palette.Muted, FontStyle.Regular, 15, 329, 210, 22));
-   var hide = new ActionButton("—  В трей", false) { Location = P(274, 347), Size = Z(92, 36) };
+   page.Controls.Add(LocalLabel("footer.safety", 7.6F, Palette.Muted, FontStyle.Regular, 15, 329, 210, 22));
+   var hide = new ActionButton(L.Text("footer.tray"), false) { Location = P(274, 347), Size = Z(92, 36) };
+   BindText(hide, "footer.tray");
    hide.Click += (s, e) => Hide(); page.Controls.Add(hide);
-   var exit = new ActionButton("⏻  Выключить", true) { Location = P(372, 347), Size = Z(94, 36) };
+   var exit = new ActionButton(L.Text("footer.quit"), true) { Location = P(372, 347), Size = Z(94, 36) };
+   BindText(exit, "footer.quit");
    exit.Click += (s, e) => Quit(); page.Controls.Add(exit);
   }
 
@@ -245,6 +291,15 @@ namespace Pravka {
    syncing = false;
   }
 
+  void ChangeLanguage() {
+   int index = languageBox.SelectedIndex;
+   if (index < 0 || index >= L.Codes.Length || L.CurrentIndex == index) return;
+   L.SetLanguage(L.Codes[index]);
+   foreach (Action update in localized) update();
+   if (hint != null) hint.Hide();
+   Apply(true, true);
+  }
+
   void PauseFor(int minutes) {
    if (!master.Checked) return; // A timed pause must never enable a manually disabled app.
    timedPause.Start(DateTime.UtcNow, minutes);
@@ -260,9 +315,9 @@ namespace Pravka {
   void RefreshStatus() {
    if (controller == null) return;
    if (master.Checked && timedPause.IsActive(DateTime.UtcNow))
-    status.Text = "Пауза до " + timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm");
-   else status.Text = master.Checked ? controller.Status : "Исправления на паузе";
-   count.Text = "Исправлений: " + controller.Corrections + "  ·  всё локально";
+    status.Text = L.Text("status.until", timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm"));
+   else status.Text = master.Checked ? controller.Status : L.Text("status.paused");
+   count.Text = L.Text("status.count", controller.Corrections);
   }
 
   void Apply(bool saveSettings = true, bool skipCurrentFragment = false) {
@@ -275,8 +330,8 @@ namespace Pravka {
     if (!controller.Enabled && hint != null) hint.Hide();
    }
    if (tray != null) {
-    tray.Text = temporary && master.Checked ? "Правка · пауза до " + timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm")
-     : master.Checked ? "Правка · включена" : "Правка · пауза";
+    tray.Text = temporary && master.Checked ? L.Text("tray.until", timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm"))
+     : master.Checked ? L.Text("tray.enabled") : L.Text("tray.paused");
     timedPauseMenu.Enabled = master.Checked;
     resumeMenu.Enabled = temporary && master.Checked;
    }
@@ -285,7 +340,8 @@ namespace Pravka {
    try { File.WriteAllLines(config, new[] {
     "enabled=" + master.Checked.ToString().ToLowerInvariant(),
     "spelling=" + spelling.Checked.ToString().ToLowerInvariant(),
-    "layout=" + layout.Checked.ToString().ToLowerInvariant()
+    "layout=" + layout.Checked.ToString().ToLowerInvariant(),
+    "language=" + L.Current
    }); } catch { }
   }
 

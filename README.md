@@ -1,59 +1,65 @@
-# Правка
+# Pravka
 
-Бесплатный локальный автокорректор и переключатель RU/EN для Windows.
+[English](README.md) | [Русский](README.ru.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
-![Правка 0.4.1 — автоматическое исправление раскладки](assets/pravka-0.4.1.png)
+A free, offline autocorrect and Russian/English keyboard layout switcher for Windows.
+
+![Pravka 0.4.2 — English interface (development build)](assets/pravka-ui-en.png)
 
 `првиет` → `привет` · `wrold` → `world` · `xnj ltkftim` → `что делаешь`
 
-## Скачать
+## Download
 
-1. Открой **Releases**.
-2. Скачай `Pravka-0.4.1-win-x64.zip`.
-3. Распакуй весь ZIP и запусти `Pravka.exe`.
+1. Open the [0.4.1 release](https://github.com/kokocuk268/Pravka/releases/tag/v0.4.1).
+2. Download [Pravka-0.4.1-win-x64.zip](https://github.com/kokocuk268/Pravka/releases/download/v0.4.1/Pravka-0.4.1-win-x64.zip).
+3. Extract the entire ZIP archive and run `Pravka.exe`.
 
-Исправления срабатывают после пробела или знака препинания — отдельную комбинацию нажимать не нужно.
+Corrections happen automatically after a space or punctuation mark. No special shortcut is required.
 
-## Горячие клавиши (Hotkeys)
+## Keyboard shortcuts
 
-- `Пробел` или `.,!?;:…)]}` — проверить только что набранное слово;
-- `Backspace` сразу после замены, до начала следующего слова — вернуть исходный вариант и запомнить его как исключение;
-- `Alt+Shift`, `Ctrl+Shift` или `Win+Space` — вручную переключить раскладку средствами Windows;
-- двойной клик по значку Правки в трее — открыть окно.
+- `Space` or `.,!?;:…)]}` — check the word you just typed.
+- `Backspace` immediately after a correction, before starting the next word — restore the original text and remember it as an exception.
+- `Alt+Shift`, `Ctrl+Shift` or `Win+Space` — switch keyboard layouts manually using Windows.
+- Double-click the Pravka icon in the system tray to open the app.
 
-Отдельной комбинации для исправления нет: Правка срабатывает сама во время печати. Поставить её на паузу можно главным переключателем или через меню значка в трее.
+Pravka corrects text as you type. You can pause it using the main switch or the tray icon menu.
 
-### Временная пауза (в текущей ветке, ещё не в релизе 0.4.1)
+## Features
 
-В меню значка в трее выбери **Пауза на время → 5, 15 или 30 минут**. Правка покажет время возобновления и включит исправления автоматически, даже если компьютер успел уснуть. Можно вернуться к работе раньше через **Возобновить сейчас**. Временная пауза не меняет сохранённые настройки и не включает Правку, если главный переключатель выключен.
+- Corrects common Russian and English typos.
+- Repairs text typed with the wrong keyboard layout and switches the Windows input language.
+- Recognizes 150,000 Russian word forms to help preserve uncommon but valid words.
+- Lets you undo an automatic correction with Backspace and remembers your exception.
+- Works locally: no account, internet connection, typing history or telemetry.
+- Skips IDEs, terminals and password fields.
 
-### Пользовательские исключения
+Pravka works with Notepad, standard browser text fields and many editors and messaging apps through Windows Accessibility. Custom text fields may not be supported. If you encounter one, please report the application in a GitHub issue.
 
-В текущей ветке в меню значка Правки в трее доступен пункт **Исключения…**. Он показывает только сохранённые слова, которые Правка перестала исправлять после отмены исправления. Выберите слово и нажмите **Удалить выбранное** (или Delete), чтобы программа снова проверяла его. Остальные исключения останутся; список хранится локально, история набора не записывается.
+### New in development (not in release 0.4.1)
 
-## Что умеет
+These features are being introduced in the source tree, not the downloadable 0.4.1 release:
 
-- исправляет частые опечатки на русском и английском;
-- исправляет неверную раскладку и переключает язык Windows;
-- узнаёт 150 000 русских словоформ и не портит редкие правильные слова;
-- Backspace сразу после замены возвращает исходное слово и запоминает его;
-- работает локально: без аккаунта, сети, истории ввода и телеметрии;
-- пропускает IDE, терминалы и поля паролей.
+- **Timed pause:** select 5, 15 or 30 minutes from the tray menu. Pravka shows when it will resume and automatically resumes when the time expires, even after sleep. You can resume early; a timed pause does not change saved settings or override the main switch when disabled.
+- **Local exception management:** manage the words saved as exceptions.
+- **Interface languages:** English by default, with Russian, French and German available. The language selector changes the interface only; autocorrection still supports Russian and English.
 
-Работает в Блокноте, обычных полях браузеров и многих редакторах/мессенджерах через Windows Accessibility. Нестандартное поле может не поддерживаться — укажи программу в Issue.
+## Build and test
 
-## Проверка и сборка
-
-Для сборки исходников нужны Windows x64 и системный .NET Framework 4.x. Интернет и NuGet не требуются.
+Building from source requires Windows x64 and the system .NET Framework 4.x. Internet access and NuGet are not required.
 
 ```powershell
 .\build.ps1
+.\verify-data.ps1
 .\test.ps1
 .\quality-test.ps1
 .\integration-test.ps1
+.\localization-test.ps1
 .\package.ps1
 ```
 
-Стресс-тест проверяет 6 000 вариантов опечаток и правильных слов. Подробности — в [`docs/TESTING.md`](docs/TESTING.md).
+The stress test covers 6,000 typo and correct-word cases. See [Testing](docs/TESTING.md) for details.
 
-Код — [MIT](LICENSE). Словарные данные — CC BY-SA 4.0; атрибуция и способ подготовки набора описаны в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## License
+
+The code is licensed under [MIT](LICENSE). Dictionary data is licensed under CC BY-SA 4.0; see [Third-party notices](THIRD_PARTY_NOTICES.md) for attribution and dataset preparation details.

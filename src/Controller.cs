@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Automation;
 using System.Windows.Forms;
+using L = Pravka.Localization;
 
 namespace Pravka {
  public sealed class Controller : IDisposable {
@@ -29,7 +30,8 @@ namespace Pravka {
 
   public bool Enabled = true, Spelling = true, Layout = true;
   public volatile int Corrections;
-  public string Status = "Проверяю активное поле…";
+  Func<string> statusMessage = () => L.Text("status.checking");
+  public string Status { get { return statusMessage(); } }
   public Action<string> Suggest;
   public Action Changed;
 
@@ -44,7 +46,7 @@ namespace Pravka {
    focusHook = Native.SetWinEventHook(0x8005, 0x8005, IntPtr.Zero, focusProc, 0, 0, 0);
    foregroundHook = Native.SetWinEventHook(3, 3, IntPtr.Zero, focusProc, 0, 0, 0);
    if (keyHook == IntPtr.Zero || mouseHook == IntPtr.Zero)
-    throw new Exception("Не удалось подключить обработку клавиатуры: " + Marshal.GetLastWin32Error());
+    throw new Exception(L.Text("error.hook", Marshal.GetLastWin32Error()));
    probeTimer = new System.Windows.Forms.Timer { Interval = 120 };
    probeTimer.Tick += (s, e) => Probe();
    probeTimer.Start(); Probe();
@@ -99,7 +101,7 @@ namespace Pravka {
    if (Interlocked.Exchange(ref probing, 1) != 0) return;
    IntPtr window = Native.GetForegroundWindow(), focus = Native.Focus(Native.GetForegroundWindow());
    Task.Run(() => {
-    Permit result = null; string status = "Поле не поддерживается";
+    Permit result = null; Func<string> status = () => L.Text("status.unsupported");
     try {
      uint id; Native.GetWindowThreadProcessId(window, out id);
      string app = Process.GetProcessById((int)id).ProcessName.ToLowerInvariant();
@@ -117,17 +119,20 @@ namespace Pravka {
        }
       }
      }
-     if (blocked) status = "Пауза в коде и терминалах · " + app;
-     else if (safe) { result = new Permit { Window = window, Focus = focus, Time = DateTime.UtcNow, App = app }; status = "Активно · " + Friendly(app); }
-     else status = "Ожидаю обычное поле ввода · " + Friendly(app);
-    } catch { status = "Не могу безопасно проверить поле"; }
+     if (blocked) status = () => L.Text("status.blocked", app);
+     else if (safe) { result = new Permit { Window = window, Focus = focus, Time = DateTime.UtcNow, App = app }; status = () => L.Text("status.active", Friendly(app)); }
+     else status = () => L.Text("status.waiting", Friendly(app));
+    } catch { status = () => L.Text("status.unsafe"); }
     try {
      if (!ui.IsDisposed) ui.BeginInvoke((Action)(() => {
       if (Native.GetForegroundWindow() == window && Native.Focus(window) == focus) {
        if (result == null && permit != null && permit.Window == window && permit.Focus == focus
         && DateTime.UtcNow - permit.Time < TimeSpan.FromSeconds(2)) result = permit;
        permit = result;
-       if (DateTime.UtcNow >= importantUntil) Status = Enabled ? status : "Исправления на паузе";
+       if (DateTime.UtcNow >= importantUntil) {
+        if (Enabled) statusMessage = status;
+        else statusMessage = () => L.Text("status.paused");
+       }
        if (Changed != null) Changed();
       }
      }));
@@ -137,8 +142,8 @@ namespace Pravka {
   }
 
   static string Friendly(string app) {
-   if (app == "notepad") return "Блокнот";
-   if (app == "pravka") return "тест Правки";
+   if (app == "notepad") return L.Text("app.notepad");
+   if (app == "pravka") return L.Text("app.test");
    if (app == "chrome") return "Chrome";
    if (app == "msedge") return "Edge";
    if (app == "telegram") return "Telegram";
@@ -185,7 +190,7 @@ namespace Pravka {
       if (Native.ReplaceBeforeCaret(window, focus, value.After.Length + value.Delimiter.Length, value.Before + value.Delimiter)) {
        if (value.ChangedLayout && value.LayoutBefore != IntPtr.Zero) Native.RequestKeyboardLayout(window, value.LayoutBefore);
        bool saved = engine.Ignore(value.Before);
-       Status = saved ? "Отменено · запомнил это слово как исключение" : "Отменено · исключение только до перезапуска";
+       statusMessage = () => L.Text(saved ? "status.undo_saved" : "status.undo_session");
        importantUntil = DateTime.UtcNow.AddSeconds(2);
        if (Changed != null) Changed(); return new IntPtr(1);
       }
@@ -217,7 +222,7 @@ namespace Pravka {
       if (replaced) {
        undo = new Undo { Before = input, After = decision.Text, Delimiter = ending, Target = target,
         LayoutBefore = layoutBefore, ChangedLayout = decision.Kind == "layout" };
-       Corrections++; Status = "Исправлено: " + input + " → " + decision.Text;
+       Corrections++; statusMessage = () => L.Text("status.corrected", input, decision.Text);
        importantUntil = DateTime.UtcNow.AddSeconds(2);
        if (Changed != null) Changed();
        return new IntPtr(1);

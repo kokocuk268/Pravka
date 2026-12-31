@@ -3,13 +3,14 @@ $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'verify-data.ps1')
 & (Join-Path $PSScriptRoot 'test.ps1')
 & (Join-Path $PSScriptRoot 'quality-test.ps1')
+& (Join-Path $PSScriptRoot 'localization-test.ps1')
 
-$version = '0.4.1'
+$version = '0.4.2'
 $dist = Join-Path $PSScriptRoot 'dist'
 $stage = Join-Path $PSScriptRoot ('.build\release-' + [Guid]::NewGuid().ToString('N'))
 $package = Join-Path $stage 'Pravka'
 New-Item -ItemType Directory -Force -Path $dist, $package | Out-Null
-foreach ($name in @('Pravka.exe', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'verify-data.ps1', 'test.ps1', 'quality-test.ps1', 'integration-test.ps1')) {
+foreach ($name in @('Pravka.exe', 'README.md', 'README.ru.md', 'README.fr.md', 'README.de.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md', 'verify-data.ps1', 'test.ps1', 'quality-test.ps1', 'integration-test.ps1', 'localization-test.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $package
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'data') -Destination $package -Recurse

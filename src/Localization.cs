@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace Pravka {
+ internal static class Localization {
+  public static readonly string[] Codes = { "en", "ru", "fr", "de" };
+  public static readonly string[] LanguageNames = { "English", "Русский", "Français", "Deutsch" };
+  static volatile string current = "en";
+  public static string Current { get { return current; } }
+  public static int CurrentIndex { get { return Array.IndexOf(Codes, current); } }
+
+  static readonly Dictionary<string, string[]> Strings = new Dictionary<string, string[]>(StringComparer.Ordinal) {
+   { "app.name", new[] { "Pravka", "Правка", "Pravka", "Pravka" } },
+   { "nav.home", new[] { "Home", "Главная", "Accueil", "Start" } },
+   { "nav.settings", new[] { "Settings", "Настройки", "Réglages", "Optionen" } },
+   { "nav.about", new[] { "About", "О Правке", "À propos", "Info" } },
+   { "sidebar.slogan", new[] { "Type\nbetter", "Текст\nлучше", "Mieux\nécrire", "Besser\ntippen" } },
+   { "hero.badge", new[] { "PRAVKA {0}", "ПРАВКА {0}", "PRAVKA {0}", "PRAVKA {0}" } },
+   { "hero.title", new[] { "Autocorrect as you type", "Автокоррекция на лету", "Correction à la frappe", "Korrektur beim Tippen" } },
+   { "hero.subtitle", new[] { "Russian + English · no shortcuts", "Русский + English  ·  без сочетаний клавиш", "Russe + anglais · sans raccourci", "Russisch + Englisch · ohne Kürzel" } },
+   { "hero.tag", new[] { "type with ease ♡", "пиши легко  ♡", "écrire sans effort ♡", "einfach tippen ♡" } },
+   { "status.ready", new[] { "Ready", "Готова к работе", "Prêt", "Bereit" } },
+   { "status.initialCount", new[] { "Corrections happen automatically", "Исправления применяются автоматически", "Correction automatique", "Automatische Korrektur" } },
+   { "toggle.master", new[] { "Correct as you type", "Исправлять при наборе", "Corriger à la frappe", "Beim Tippen korrigieren" } },
+   { "toggle.masterNote", new[] { "After spaces and punctuation", "После пробела и знаков препинания", "Après espace et ponctuation", "Nach Leer- und Satzzeichen" } },
+   { "toggle.spelling", new[] { "Smart typos", "Умные опечатки", "Coquilles", "Tippfehler" } },
+   { "toggle.spellingNote", new[] { "RU + EN · 1–2 errors", "RU + EN · 1–2 ошибки", "RU + EN · 1–2 erreurs", "RU + EN · 1–2 Fehler" } },
+   { "toggle.layout", new[] { "Auto layout", "Автораскладка", "Clavier auto", "Auto-Layout" } },
+   { "toggle.layoutNote", new[] { "ghbdtn → привет", "ghbdtn → привет", "ghbdtn → привет", "ghbdtn → привет" } },
+   { "home.try", new[] { "Try it here", "Проверь прямо здесь", "Essayez ici", "Hier testen" } },
+   { "home.placeholder", new[] { "Type a few words to see Pravka work…", "Набери текст, и Правка его исправит…", "Tapez quelques mots pour essayer…", "Tippen Sie ein paar Wörter…" } },
+   { "home.examples", new[] { "Examples:  ghbdtn  ·  дила?  ·  wrold", "Примеры:  ghbdtn  ·  дила?  ·  wrold", "Exemples :  ghbdtn  ·  дила?  ·  wrold", "Beispiele:  ghbdtn  ·  дила?  ·  wrold" } },
+   { "home.tip", new[] { "Backspace after a correction restores the word.\nPravka remembers it as an exception.", "Backspace после замены вернёт слово.\nПравка запомнит исключение.", "Retour arrière restaure le mot corrigé.\nPravka le mémorise comme exception.", "Rücktaste nach einer Korrektur stellt das Wort wieder her.\nPravka merkt es als Ausnahme." } },
+   { "settings.title", new[] { "Settings", "Настройки", "Réglages", "Einstellungen" } },
+   { "settings.saved", new[] { "Changes are saved automatically", "Изменения сохраняются автоматически", "Modifications enregistrées automatiquement", "Änderungen werden automatisch gespeichert" } },
+   { "settings.masterNote", new[] { "Main switch", "Главный переключатель", "Interrupteur principal", "Hauptschalter" } },
+   { "settings.spellingNote", new[] { "Russian and English", "Русский и английский", "Russe et anglais", "Russisch und Englisch" } },
+   { "settings.layoutNote", new[] { "Corrects the word and switches RU/EN", "Исправляет слово и переключает RU/EN", "Corrige et bascule RU/EN", "Korrigiert und wechselt RU/EN" } },
+   { "settings.language", new[] { "Interface language", "Язык интерфейса", "Langue de l’interface", "Oberflächensprache" } },
+   { "settings.startup", new[] { "Autostart: shortcut Pravka.exe --background", "Автозапуск: ярлык Pravka.exe --background", "Démarrage : raccourci Pravka.exe --background", "Autostart: Verknüpfung Pravka.exe --background" } },
+   { "about.title", new[] { "About Pravka", "О программе", "À propos de Pravka", "Über Pravka" } },
+   { "about.version", new[] { "Pravka {0}", "Правка {0}", "Pravka {0}", "Pravka {0}" } },
+   { "about.description", new[] { "Free, offline autocorrect for Windows", "Бесплатный локальный автокорректор для Windows", "Correcteur hors ligne gratuit pour Windows", "Kostenlose Offline-Korrektur für Windows" } },
+   { "about.features", new[] { "✓  fixes Russian and English typos\n✓  automatically switches the keyboard layout\n✓  never sends typed text over the internet\n✓  source code is licensed under MIT", "✓  исправляет опечатки RU + EN\n✓  меняет неверную раскладку автоматически\n✓  не отправляет набранный текст в интернет\n✓  исходный код открыт по лицензии MIT", "✓  corrige les coquilles en russe et en anglais\n✓  change automatiquement la disposition\n✓  n’envoie jamais le texte saisi sur Internet\n✓  code source sous licence MIT", "✓  korrigiert russische und englische Tippfehler\n✓  wechselt automatisch das Tastaturlayout\n✓  sendet eingegebenen Text nie ins Internet\n✓  Quellcode unter MIT-Lizenz" } },
+   { "about.words", new[] { "190,000+ words · no account · no telemetry", "190 000+ слов  ·  без аккаунта  ·  без телеметрии", "190 000+ mots · sans compte · sans télémétrie", "190.000+ Wörter · kein Konto · keine Telemetrie" } },
+   { "preview.corrected", new[] { "Corrected automatically", "Исправлено автоматически", "Corrigé automatiquement", "Automatisch korrigiert" } },
+   { "hint.maybe", new[] { "Maybe: {0}", "Возможно: {0}", "Peut-être : {0}", "Vielleicht: {0}" } },
+   { "menu.open", new[] { "Open Pravka", "Открыть Правку", "Ouvrir Pravka", "Pravka öffnen" } },
+   { "menu.exceptions", new[] { "Exceptions…", "Исключения…", "Exceptions…", "Ausnahmen…" } },
+   { "menu.toggle", new[] { "Pause / resume", "Пауза / продолжить", "Pause / reprendre", "Pause / fortsetzen" } },
+   { "menu.timed", new[] { "Pause for…", "Пауза на время", "Pause de…", "Pause für…" } },
+   { "menu.minutes", new[] { "{0} minutes", "{0} минут", "{0} minutes", "{0} Minuten" } },
+   { "menu.resume", new[] { "Resume now", "Возобновить сейчас", "Reprendre maintenant", "Jetzt fortsetzen" } },
+   { "menu.exit", new[] { "Quit", "Выключить", "Quitter", "Beenden" } },
+   { "footer.safety", new[] { "☾  Pauses: IDEs · terminals · passwords", "☾  Автопауза: IDE · терминалы · пароли", "☾  Pause : IDE · terminaux · mots de passe", "☾  Pause: IDE · Terminal · Passwörter" } },
+   { "footer.tray", new[] { "—  Hide", "—  В трей", "—  Masquer", "—  Ausblenden" } },
+   { "footer.quit", new[] { "⏻  Quit", "⏻  Выключить", "⏻  Quitter", "⏻  Beenden" } },
+   { "status.until", new[] { "Paused until {0}", "Пауза до {0}", "En pause jusqu’à {0}", "Pause bis {0}" } },
+   { "status.paused", new[] { "Corrections paused", "Исправления на паузе", "Corrections en pause", "Korrektur pausiert" } },
+   { "status.count", new[] { "Corrections: {0} · all local", "Исправлений: {0}  ·  всё локально", "Corrections : {0} · en local", "Korrekturen: {0} · alles lokal" } },
+   { "tray.enabled", new[] { "Pravka · enabled", "Правка · включена", "Pravka · activé", "Pravka · aktiv" } },
+   { "tray.paused", new[] { "Pravka · paused", "Правка · пауза", "Pravka · en pause", "Pravka · Pause" } },
+   { "tray.until", new[] { "Pravka · paused until {0}", "Правка · пауза до {0}", "Pravka · pause jusqu’à {0}", "Pravka · Pause bis {0}" } },
+   { "status.checking", new[] { "Checking the active field…", "Проверяю активное поле…", "Vérification du champ actif…", "Aktives Feld wird geprüft…" } },
+   { "error.hook", new[] { "Could not attach the keyboard handler: {0}", "Не удалось подключить обработку клавиатуры: {0}", "Impossible d’activer le clavier : {0}", "Tastatur-Hook konnte nicht eingerichtet werden: {0}" } },
+   { "status.unsupported", new[] { "Field not supported", "Поле не поддерживается", "Champ non pris en charge", "Feld nicht unterstützt" } },
+   { "status.blocked", new[] { "Paused in code and terminals · {0}", "Пауза в коде и терминалах · {0}", "Pause dans le code et les terminaux · {0}", "Pause in Code und Terminals · {0}" } },
+   { "status.active", new[] { "Active · {0}", "Активно · {0}", "Actif · {0}", "Aktiv · {0}" } },
+   { "status.waiting", new[] { "Waiting for a text field · {0}", "Ожидаю обычное поле ввода · {0}", "En attente d’un champ de texte · {0}", "Warte auf ein Textfeld · {0}" } },
+   { "status.unsafe", new[] { "Cannot safely check the field", "Не могу безопасно проверить поле", "Impossible de vérifier le champ en toute sécurité", "Feld kann nicht sicher geprüft werden" } },
+   { "app.notepad", new[] { "Notepad", "Блокнот", "Bloc-notes", "Editor" } },
+   { "app.test", new[] { "Pravka test field", "тест Правки", "Champ de test Pravka", "Pravka-Testfeld" } },
+   { "status.undo_saved", new[] { "Undone · exception saved", "Отменено · запомнил это слово как исключение", "Annulé · exception enregistrée", "Rückgängig · Ausnahme gespeichert" } },
+   { "status.undo_session", new[] { "Undone · exception until restart", "Отменено · исключение только до перезапуска", "Annulé · exception jusqu’au redémarrage", "Rückgängig · Ausnahme bis Neustart" } },
+   { "status.corrected", new[] { "Corrected: {0} → {1}", "Исправлено: {0} → {1}", "Corrigé : {0} → {1}", "Korrigiert: {0} → {1}" } },
+   { "error.already", new[] { "Pravka is already running. Look for its icon in the system tray.", "Правка уже работает — ищи её значок рядом с часами.", "Pravka est déjà en cours. Son icône se trouve dans la zone de notification.", "Pravka läuft bereits. Das Symbol befindet sich im Infobereich." } },
+   { "error.start", new[] { "Could not start Pravka.\n\n{0}", "Не удалось запустить Правку.\n\n{0}", "Impossible de démarrer Pravka.\n\n{0}", "Pravka konnte nicht gestartet werden.\n\n{0}" } },
+   { "exceptions.title", new[] { "Pravka exceptions", "Исключения Правки", "Exceptions Pravka", "Pravka-Ausnahmen" } },
+   { "exceptions.explain", new[] { "Only words saved after undo are listed here. Remove an exception to let Pravka check that word again.", "Здесь только слова, сохранённые после отмены исправления. Удалите исключение, чтобы Правка снова проверяла это слово.", "Seuls les mots enregistrés après annulation apparaissent ici. Supprimez une exception pour que Pravka vérifie à nouveau ce mot.", "Hier stehen nur nach dem Rückgängigmachen gespeicherte Wörter. Entfernen Sie eine Ausnahme, damit Pravka das Wort erneut prüft." } },
+   { "exceptions.list", new[] { "Saved exceptions", "Сохранённые исключения", "Exceptions enregistrées", "Gespeicherte Ausnahmen" } },
+   { "exceptions.remove", new[] { "&Remove selected", "&Удалить выбранное", "&Supprimer la sélection", "Auswahl &entfernen" } },
+   { "exceptions.close", new[] { "&Close", "&Закрыть", "&Fermer", "&Schließen" } },
+   { "exceptions.empty", new[] { "No saved exceptions", "Нет сохранённых исключений", "Aucune exception enregistrée", "Keine gespeicherten Ausnahmen" } },
+   { "exceptions.count", new[] { "Saved words: {0}", "Сохранено слов: {0}", "Mots enregistrés : {0}", "Gespeicherte Wörter: {0}" } },
+   { "exceptions.error", new[] { "Could not save changes. The exception was not removed. Please try again.", "Не удалось сохранить изменения. Исключение не удалено. Попробуйте ещё раз.", "Impossible d’enregistrer les modifications. L’exception n’a pas été supprimée. Réessayez.", "Änderungen konnten nicht gespeichert werden. Die Ausnahme wurde nicht entfernt. Versuchen Sie es erneut." } },
+  };
+
+  public static string Normalize(string language) {
+   string code = (language ?? "").Trim().ToLowerInvariant();
+   return Array.IndexOf(Codes, code) >= 0 ? code : "en";
+  }
+
+  public static void SetLanguage(string language) { current = Normalize(language); }
+
+  internal static string ParseLanguage(IEnumerable<string> lines) {
+   string code = "en";
+   if (lines != null) foreach (string line in lines) {
+    int equals = line.IndexOf('=');
+    if (equals >= 0 && line.Substring(0, equals).Trim() == "language")
+     code = Normalize(line.Substring(equals + 1));
+   }
+   return code;
+  }
+
+  public static string ReadLanguage(string settingsPath) {
+   try {
+    if (File.Exists(settingsPath)) return ParseLanguage(File.ReadAllLines(settingsPath));
+   } catch (IOException) { } catch (UnauthorizedAccessException) { }
+   return "en";
+  }
+
+  public static string Text(string key, params object[] args) {
+   string[] translations;
+   if (!Strings.TryGetValue(key, out translations)) return key;
+   string value = translations[CurrentIndex];
+   return args.Length == 0 ? value : String.Format(CultureInfo.InvariantCulture, value, args);
+  }
+
+  internal static bool IsComplete() {
+   foreach (var entry in Strings) {
+    if (entry.Value.Length != Codes.Length) return false;
+    foreach (string value in entry.Value) if (String.IsNullOrWhiteSpace(value)) return false;
+   }
+   return true;
+  }
+ }
+}

@@ -1,8 +1,8 @@
-# Проверка
+# Testing
 
-Последний релиз проверен на Windows 11 x64 при масштабе 250%.
+The latest release (0.4.1) was tested on Windows 11 x64 at 250% display scaling.
 
-## Автоматически
+## Automated tests
 
 ```powershell
 .\build.ps1
@@ -10,27 +10,34 @@
 .\test.ps1
 .\quality-test.ps1
 .\integration-test.ps1
+.\localization-test.ps1
 ```
 
-- `verify-data.ps1`: 6/6 файлов данных совпадают с SHA-256 в соответствующей версии репозитория. Файлы `data/*.txt` хранятся и выгружаются с LF, чтобы проверка точных байтов не зависела от `core.autocrlf`.
-- `test.ps1`: 87/87 проверок движка и состояния ввода.
-- `quality-test.ps1`: 17/17 условий, 6 000 сгенерированных случаев RU/EN.
-- `integration-test.ps1`: 15/15 сквозных проверок фокуса, настоящего клавиатурного хука, замены текста, переключения HKL, `Ctrl+A` и универсального UI Automation-пути для браузерных полей.
+Release 0.4.1 test results:
 
-В текущей ветке дополнительные self-tests проверяют старт, отмену, продление и истечение временной паузы, возобновление после сна и сохранение ручного выключения. Для ручной проверки открой меню трея, выбери паузу на 5 минут, введи слово с опечаткой (оно не должно исправляться), возобнови работу досрочно и проверь следующее полное слово. Повтори проверку после автоматического истечения паузы.
+- `verify-data.ps1`: 6/6 data files match the SHA-256 hashes for the corresponding repository version. The `data/*.txt` files are stored and checked out with LF line endings so exact-byte verification does not depend on `core.autocrlf`.
+- `test.ps1`: 87/87 engine and input-state checks.
+- `quality-test.ps1`: 17/17 assertions, with 6,000 generated Russian/English cases.
+- `integration-test.ps1`: 15/15 end-to-end checks covering focus, the real keyboard hook, text replacement, HKL switching, `Ctrl+A` and the general UI Automation path for browser text fields.
 
-Стресс-тест берёт 1 000 частых русских и 500 английских слов. Для каждого он проверяет перестановку букв, пропуск, двойную букву и неизменность правильного слова. Ошибочных автоматических замен в этой выборке быть не должно.
+The development branch contains additional self-tests for starting, cancelling, extending and expiring a timed pause, resuming after sleep, and preserving the manually disabled state. To test manually, open the tray menu, select a 5-minute pause, type a misspelled word (it should remain unchanged), resume early, and check the next complete word. Repeat the check after the pause expires automatically.
 
-## Проверяемые примеры
+The stress test uses 1,000 common Russian words and 500 English words. For each word it checks letter transposition, omission, duplication and preservation of the correct word. There should be no incorrect automatic replacements in this sample.
 
-| Набрано | Результат |
+## Development build 0.4.2
+
+Verified on Windows 11 x64 at 250% display scaling: 6/6 data hashes, 107/107 unit checks, 17/17 quality assertions (6,000 cases; no incorrect automatic replacements), 18/18 keyboard integration checks, and 21/21 localization checks. The release packaging script also completed successfully.
+
+## Test examples
+
+| Typed | Result |
 | --- | --- |
-| `ghbdtn ` | `привет ` + раскладка RU |
+| `ghbdtn ` | `привет ` + Russian layout |
 | `xnj ltkftim ` | `что делаешь ` |
-| `руддщ ` | `hello ` + раскладка EN |
+| `руддщ ` | `hello ` + English layout |
 | `првиет ` | `привет ` |
 | `малако ` | `молоко ` |
 | `wrold ` | `world ` |
-| Backspace после замены | исходное слово + сохранённое исключение |
+| Backspace after a correction | original word + saved exception |
 
-Перед выпуском те же сценарии выполняются в поле Правки и внешнем Блокноте. Три страницы интерфейса отдельно рендерятся в PNG, чтобы проверить обрезку и перекрытия при высоком DPI.
+Before a release, the same scenarios are run in Pravka’s text field and an external Notepad window. The localization test covers English defaults, four-language catalog completeness, persistence, invalid-language fallback, and live interface switching. All three interface pages are rendered in each of the four languages to check clipping and overlap at high DPI.

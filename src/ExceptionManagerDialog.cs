@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using L = Pravka.Localization;
 
 namespace Pravka {
  sealed class ExceptionManagerDialog : Form {
@@ -11,7 +12,7 @@ namespace Pravka {
 
   internal ExceptionManagerDialog(Engine engine) {
    this.engine = engine;
-   Text = "Исключения Правки";
+   Text = L.Text("exceptions.title");
    StartPosition = FormStartPosition.CenterParent;
    FormBorderStyle = FormBorderStyle.Sizable;
    MinimumSize = new Size(420, 345);
@@ -23,7 +24,7 @@ namespace Pravka {
    MaximizeBox = false;
 
    var explanation = new Label {
-    Text = "Здесь только слова, сохранённые после отмены исправления. Удалите исключение, чтобы Правка снова проверяла это слово.",
+    Text = L.Text("exceptions.explain"),
     AutoSize = false, Location = new Point(14, 14), Size = new Size(412, 60),
     Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
    };
@@ -34,14 +35,14 @@ namespace Pravka {
    words = new ListBox {
     Location = new Point(14, 106), Size = new Size(412, 177),
     Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-    IntegralHeight = false, AccessibleName = "Сохранённые исключения", TabIndex = 0
+    IntegralHeight = false, AccessibleName = L.Text("exceptions.list"), TabIndex = 0
    };
    remove = new Button {
-    Text = "&Удалить выбранное", Location = new Point(14, 295), Size = new Size(155, 32),
+    Text = L.Text("exceptions.remove"), Location = new Point(14, 295), Size = new Size(200, 32),
     Anchor = AnchorStyles.Bottom | AnchorStyles.Left, TabIndex = 1
    };
    var close = new Button {
-    Text = "&Закрыть", Location = new Point(322, 295), Size = new Size(104, 32),
+    Text = L.Text("exceptions.close"), Location = new Point(322, 295), Size = new Size(104, 32),
     Anchor = AnchorStyles.Bottom | AnchorStyles.Right, DialogResult = DialogResult.Cancel, TabIndex = 2
    };
    CancelButton = close;
@@ -65,7 +66,7 @@ namespace Pravka {
     if (saved.Length != 0 && selection >= 0) words.SelectedIndex = Math.Min(selection, saved.Length - 1);
    }
    finally { words.EndUpdate(); }
-   count.Text = saved.Length == 0 ? "Нет сохранённых исключений" : "Сохранено слов: " + saved.Length;
+   count.Text = saved.Length == 0 ? L.Text("exceptions.empty") : L.Text("exceptions.count", saved.Length);
    remove.Enabled = words.SelectedIndex >= 0;
   }
 
@@ -74,7 +75,7 @@ namespace Pravka {
    if (selection < 0) return;
    string word = (string)words.SelectedItem;
    if (!engine.RemoveException(word)) {
-    MessageBox.Show(this, "Не удалось сохранить изменения. Исключение не удалено. Попробуйте ещё раз.",
+    MessageBox.Show(this, L.Text("exceptions.error"),
      Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     return;
    }
