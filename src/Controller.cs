@@ -51,7 +51,15 @@ namespace Pravka {
   }
 
   void Reset(bool clearUndo = true) { buffer.Reset(); if (clearUndo) undo = null; }
-  public void ResetState() { Reset(); permit = null; Probe(); }
+  public void ResetState(bool skipCurrentFragment = false) {
+   Reset(); permit = null;
+   // Resuming in the middle of a word must not autocorrect only its suffix.
+   if (skipCurrentFragment && Enabled) {
+    IntPtr window = Native.GetForegroundWindow();
+    buffer.MarkUnknownEdit(window, Native.Focus(window));
+   }
+   Probe();
+  }
   void FocusEvent(IntPtr h, uint e, IntPtr w, int o, int c, uint t, uint time) {
    permit = null; buffer.FocusNotification();
   }
@@ -151,6 +159,8 @@ namespace Pravka {
    if (!down) return Native.CallNextHookEx(keyHook, n, message, data);
 
    try {
+    // When paused, pass all input through and retain no partial word or undo state.
+    if (!Enabled) { Reset(); return Native.CallNextHookEx(keyHook, n, message, data); }
     IntPtr window = Native.GetForegroundWindow(), focus = Native.Focus(window);
     bool modifierKey = key.vk == 17 || key.vk == 162 || key.vk == 163 || key.vk == 18 || key.vk == 164 || key.vk == 165 || key.vk == 91 || key.vk == 92;
     if (modifierKey) {

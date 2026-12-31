@@ -51,12 +51,19 @@ namespace Pravka {
     return Native.CurrentLanguage(Handle) == language;
    }
 
+   void RequireTestFocus() {
+    if (Native.GetForegroundWindow() != Handle)
+     throw new InvalidOperationException("Integration test stopped: test window is not foreground.");
+   }
+
    void Key(ushort value) {
+    RequireTestFocus();
     if (!Native.SendPhysicalKey(value)) throw new Exception("SendInput failed for VK " + value);
     Pump();
    }
 
    void ChordAltShift() {
+    RequireTestFocus();
     Native.SendPhysicalKeyEvent(0x12, false); Pump();
     Native.SendPhysicalKeyEvent(0x10, false); Pump();
     Native.SendPhysicalKeyEvent(0x10, true); Pump();
@@ -64,9 +71,10 @@ namespace Pravka {
    }
 
    void SelectAllAndDelete() {
+    RequireTestFocus();
     Native.SendPhysicalKeyEvent(0x11, false); Pump();
-    Key(0x41);
-    Native.SendPhysicalKeyEvent(0x11, true); Pump();
+    try { Key(0x41); }
+    finally { Native.SendPhysicalKeyEvent(0x11, true); Pump(); }
     Key(0x08); Pump();
    }
 
@@ -89,6 +97,7 @@ namespace Pravka {
      Check("test field has keyboard focus", Native.GetForegroundWindow() == Handle && Native.Focus(Handle) == editor.Handle,
       "foreground=" + Native.GetForegroundWindow() + ", form=" + Handle + ", focus=" + Native.Focus(Handle));
 
+     RequireTestFocus();
      if (caps) Key(0x14);
      controller.ResetState(); editor.Clear(); SelectLanguage(0x0409); editor.Focus(); Pump();
      TypePhysical("ghbdtn"); Pump();
@@ -132,6 +141,23 @@ namespace Pravka {
      Check("generic accessibility field is replaced", generic.Text == "привет ", generic.Text);
      Check("generic field switches layout to RU", WaitForLanguage(0x0419), Native.CurrentLanguage(Handle).ToString("x4"));
      Native.GenericForTest = IntPtr.Zero;
+
+     editor.Clear(); SelectLanguage(0x0409);
+     editor.Focus(); Native.FocusForTest(Handle, editor.Handle); Pump();
+     int beforePause = controller.Corrections;
+     controller.Enabled = false; controller.ResetState();
+     TypePhysical("ghbdtn"); Pump();
+     Check("disabled controller passes text unchanged", editor.Text == "ghbdtn " && controller.Corrections == beforePause,
+      editor.Text + " | corrections=" + controller.Corrections + "/" + beforePause);
+     editor.Clear(); SelectLanguage(0x0409);
+     Key(0x47); Key(0x48); Key(0x42); // Partial word typed while paused.
+     controller.Enabled = true; controller.ResetState(true);
+     Key(0x44); Key(0x54); Key(0x4E); Key(0x20); Pump();
+     Check("resuming does not replace a partial word", editor.Text == "ghbdtn " && controller.Corrections == beforePause,
+      editor.Text + " | corrections=" + controller.Corrections + "/" + beforePause);
+     TypePhysical("ghbdtn"); Pump();
+     Check("next complete word corrects after resume", editor.Text == "ghbdtn привет " && controller.Corrections == beforePause + 1,
+      editor.Text + " | corrections=" + controller.Corrections + "/" + beforePause);
     }
     catch (Exception error) {
      failed++; lines.Add("FAIL | integration exception | " + error);

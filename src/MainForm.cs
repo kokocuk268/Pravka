@@ -14,6 +14,8 @@ namespace Pravka {
   readonly NavButton homeNav, settingsNav, aboutNav;
   readonly Panel homePage, settingsPage, aboutPage;
   readonly Timer uiTimer;
+  readonly TimedPause timedPause = new TimedPause();
+  ToolStripMenuItem timedPauseMenu, resumeMenu;
   Controller controller;
   NotifyIcon tray;
   Hint hint;
@@ -160,17 +162,29 @@ namespace Pravka {
    controller = new Controller(this, engine);
    hint = new Hint();
    controller.Suggest = value => hint.Display("Возможно: " + value);
-   controller.Changed = () => {
-    status.Text = controller.Status;
-    count.Text = "Исправлений: " + controller.Corrections + "  ·  всё локально";
-   };
+   controller.Changed = RefreshStatus;
    uiTimer = new Timer { Interval = 250 };
-   uiTimer.Tick += (s, e) => controller.Changed();
+   uiTimer.Tick += (s, e) => {
+    if (controller == null) return;
+    if (timedPause.Expire(DateTime.UtcNow)) Apply(false, true);
+    RefreshStatus();
+   };
    uiTimer.Start();
 
    var menu = new ContextMenuStrip();
    menu.Items.Add("Открыть Правку", null, (s, e) => Restore());
-   menu.Items.Add("Пауза / продолжить", null, (s, e) => master.Checked = !master.Checked);
+   menu.Items.Add("Пауза / продолжить", null, (s, e) => {
+    if (timedPause.UntilUtc.HasValue) ResumeTemporarily();
+    else master.Checked = !master.Checked;
+   });
+   timedPauseMenu = new ToolStripMenuItem("Пауза на время");
+   timedPauseMenu.DropDownItems.Add("5 минут", null, (s, e) => PauseFor(5));
+   timedPauseMenu.DropDownItems.Add("15 минут", null, (s, e) => PauseFor(15));
+   timedPauseMenu.DropDownItems.Add("30 минут", null, (s, e) => PauseFor(30));
+   menu.Items.Add(timedPauseMenu);
+   resumeMenu = new ToolStripMenuItem("Возобновить сейчас", null, (s, e) => ResumeTemporarily());
+   menu.Items.Add(resumeMenu);
+   menu.Items.Add(new ToolStripSeparator());
    menu.Items.Add("Выключить", null, (s, e) => Quit());
    tray = new NotifyIcon { Icon = Icon, Text = "Правка · включена", Visible = true, ContextMenuStrip = menu };
    tray.DoubleClick += (s, e) => Restore();
@@ -206,7 +220,9 @@ namespace Pravka {
 
   void SyncPair(Toggle source, Toggle target) {
    if (syncing) return;
-   syncing = true; target.Checked = source.Checked; syncing = false; Apply();
+   syncing = true; target.Checked = source.Checked; syncing = false;
+   if (source == master || source == settingsMaster) timedPause.Cancel();
+   Apply();
   }
 
   void ReadSettings() {
@@ -225,12 +241,43 @@ namespace Pravka {
    syncing = false;
   }
 
-  void Apply() {
+  void PauseFor(int minutes) {
+   if (!master.Checked) return; // A timed pause must never enable a manually disabled app.
+   timedPause.Start(DateTime.UtcNow, minutes);
+   Apply(false);
+  }
+
+  void ResumeTemporarily() {
+   if (!timedPause.UntilUtc.HasValue) return;
+   timedPause.Cancel();
+   Apply(false, true);
+  }
+
+  void RefreshStatus() {
+   if (controller == null) return;
+   if (master.Checked && timedPause.IsActive(DateTime.UtcNow))
+    status.Text = "Пауза до " + timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm");
+   else status.Text = master.Checked ? controller.Status : "Исправления на паузе";
+   count.Text = "Исправлений: " + controller.Corrections + "  ·  всё локально";
+  }
+
+  void Apply(bool saveSettings = true, bool skipCurrentFragment = false) {
+   DateTime now = DateTime.UtcNow;
+   bool temporary = timedPause.IsActive(now);
    if (controller != null) {
-    controller.Enabled = master.Checked; controller.Spelling = spelling.Checked; controller.Layout = layout.Checked;
-    controller.ResetState();
+    controller.Enabled = timedPause.AllowsCorrection(master.Checked, now);
+    controller.Spelling = spelling.Checked; controller.Layout = layout.Checked;
+    controller.ResetState(skipCurrentFragment);
+    if (!controller.Enabled && hint != null) hint.Hide();
    }
-   if (tray != null) tray.Text = master.Checked ? "Правка · включена" : "Правка · пауза";
+   if (tray != null) {
+    tray.Text = temporary && master.Checked ? "Правка · пауза до " + timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm")
+     : master.Checked ? "Правка · включена" : "Правка · пауза";
+    timedPauseMenu.Enabled = master.Checked;
+    resumeMenu.Enabled = temporary && master.Checked;
+   }
+   RefreshStatus();
+   if (!saveSettings) return;
    try { File.WriteAllLines(config, new[] {
     "enabled=" + master.Checked.ToString().ToLowerInvariant(),
     "spelling=" + spelling.Checked.ToString().ToLowerInvariant(),

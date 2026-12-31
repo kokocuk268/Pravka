@@ -1,0 +1,2 @@
+# Data checksums are byte-exact. Keep source and packaged text data in LF format.
+data/*.txt text eol=lf
