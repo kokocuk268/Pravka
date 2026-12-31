@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Collections.Generic;
@@ -53,6 +53,9 @@ namespace Pravka {
    check("becuase", "becuase", false, false);
    check("малако", "малако", false, true);
    ExceptionStoreTests.Run(state);
+   EngineOptimizationTests.Run(state);
+   DictionaryDataTests.Run(state);
+   ExcludedAppsTests.Run(state);
    engine.IgnoreForSession("првиет");
    check("првиет", "првиет", true, true);
    Decision cautious = engine.Check("компютре", true, true);
@@ -124,6 +127,18 @@ namespace Pravka {
    buffer.PushLetter('x', window, focus);
    buffered = buffer.Take(window, focus, out blocked);
    state("resume accepts the next complete word", buffered == "x" && !blocked, buffered);
+   buffer.PushLetter('x',window,focus); buffer.SuppressSameTarget(window,focus); buffer.PushLetter('y',window,focus);
+   buffered=buffer.Take(window,focus,out blocked);
+   state("ambiguous logical focus change suppresses only current fragment",buffered=="" && blocked,buffered);
+   buffer.PushLetter('z',window,focus); buffered=buffer.Take(window,focus,out blocked);
+   state("next full word after logical focus change is accepted",buffered=="z" && !blocked,buffered);
+   for(int i=0;i<32;i++) buffer.PushLetter('a',window,focus);
+   buffer.Backspace(window,focus); buffer.PushLetter('b',window,focus);
+   buffered=buffer.Take(window,focus,out blocked);
+   state("fixed word buffer supports 32 letters and backspace",buffered==new string('a',31)+"b"&&!blocked,"");
+   for(int i=0;i<33;i++) buffer.PushLetter('a',window,focus);
+   buffered=buffer.Take(window,focus,out blocked);
+   state("overlong word buffer is cleared and suppressed",buffered==""&&blocked,"");
    lines.Add("Dictionary entries: " + engine.Count);
    lines.Add("Failed: " + failed);
    File.WriteAllLines(output, lines, Encoding.UTF8);

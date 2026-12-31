@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -38,6 +38,29 @@ namespace Pravka {
     var fresh = new ExceptionStore(Path.Combine(folder, "fresh.txt"));
     state("first exception creates persistent file", fresh.Remember("first")
      && new ExceptionStore(Path.Combine(folder, "fresh.txt")).Contains("first"), "");
+    var manualPath = Path.Combine(folder, "manual.txt");
+    var manual = new ExceptionStore(manualPath);
+    state("manual exception add persists immediately and normalizes case",
+     manual.Add("   WoRrLd  ") == ExceptionAddResult.Added && manual.Contains("WORRLD")
+      && new ExceptionStore(manualPath).SavedWords().SequenceEqual(new[] { "worrld" }), "");
+    byte[] manualBefore = File.ReadAllBytes(manualPath);
+    state("manual exception duplicate does not rewrite, invalid values do not persist",
+     manual.Add("worrld") == ExceptionAddResult.Duplicate
+      && manual.Add("ab") == ExceptionAddResult.Invalid
+      && manual.Add(new string('a', 33)) == ExceptionAddResult.Invalid
+      && manual.Add("two words") == ExceptionAddResult.Invalid
+      && manual.Add("abc.") == ExceptionAddResult.Invalid
+      && manual.Add("  ") == ExceptionAddResult.Invalid
+      && manualBefore.SequenceEqual(File.ReadAllBytes(manualPath)), "");
+    using (var locked = new FileStream(manualPath, FileMode.Open, FileAccess.Read, FileShare.None)) {
+     state("failed manual add does not silently activate a temporary exception",
+      manual.Add("doomed") == ExceptionAddResult.SaveFailed && !manual.Contains("doomed"), "");
+    }
+    state("failed manual add leaves file intact; removed manual word is not retained",
+     manualBefore.SequenceEqual(File.ReadAllBytes(manualPath))
+      && manual.Remove("WORRLD") && !manual.Contains("worrld")
+      && !new ExceptionStore(manualPath).Contains("worrld"), "");
+
    }
    catch (Exception error) { state("exceptions fixture", false, error.ToString()); }
    finally {

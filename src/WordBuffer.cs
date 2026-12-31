@@ -1,23 +1,29 @@
-using System;
+﻿using System;
 
 namespace Pravka {
- // Keeps the word currently being typed. Async accessibility notifications never
- // mutate this state; real key events decide whether the input context changed.
+ // Keeps only the current word. Native focus changes use the HWND pair;
+ // ambiguous logical focus changes within one generic HWND suppress a fragment.
  internal sealed class WordBuffer {
-  string text = "";
+  readonly char[] text = new char[32];
+  int length;
   IntPtr window, focus;
   bool skip, shortcut;
 
-  public int Length { get { return text.Length; } }
+  public int Length { get { return length; } }
 
   public void Reset() {
-   text = ""; window = IntPtr.Zero; focus = IntPtr.Zero;
+   if (length > 0) Array.Clear(text, 0, length);
+   length = 0; window = IntPtr.Zero; focus = IntPtr.Zero;
    skip = false; shortcut = false;
   }
 
   public void FocusNotification() {
    // Deliberately empty. WinEvent callbacks can arrive after the first physical
    // key. PushLetter/Take compare the actual HWND pair synchronously instead.
+  }
+
+  internal void SuppressSameTarget(IntPtr currentWindow, IntPtr currentFocus) {
+   if (length > 0 && Same(currentWindow,currentFocus)) MarkUnknownEdit(currentWindow,currentFocus);
   }
 
   bool Same(IntPtr currentWindow, IntPtr currentFocus) {
@@ -37,23 +43,23 @@ namespace Pravka {
   }
 
   public void PushLetter(char value, IntPtr currentWindow, IntPtr currentFocus) {
-   if ((text.Length > 0 || skip) && !Same(currentWindow, currentFocus)) Reset();
+   if ((length > 0 || skip) && !Same(currentWindow, currentFocus)) Reset();
    if (skip) return;
-   if (text.Length == 0) Start(currentWindow, currentFocus);
-   if (text.Length < 32) text += value;
+   if (length == 0) Start(currentWindow, currentFocus);
+   if (length < text.Length) text[length++] = value;
    else MarkUnknownEdit(currentWindow, currentFocus);
   }
 
   public void Backspace(IntPtr currentWindow, IntPtr currentFocus) {
-   if ((text.Length > 0 || skip) && !Same(currentWindow, currentFocus)) Reset();
-   if (text.Length > 0) text = text.Substring(0, text.Length - 1);
+   if ((length > 0 || skip) && !Same(currentWindow, currentFocus)) Reset();
+   if (length > 0) text[--length] = '\0';
    else if (shortcut) { skip = false; shortcut = false; Start(currentWindow, currentFocus); }
    else MarkUnknownEdit(currentWindow, currentFocus);
   }
 
   public string Take(IntPtr currentWindow, IntPtr currentFocus, out bool blocked) {
-   bool same = text.Length == 0 || Same(currentWindow, currentFocus);
-   string result = same ? text : "";
+   bool same = length == 0 || Same(currentWindow, currentFocus);
+   string result = same && length != 0 ? new string(text, 0, length) : "";
    blocked = skip || !same;
    Reset();
    return result;

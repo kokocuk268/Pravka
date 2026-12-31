@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -48,6 +48,7 @@ namespace Pravka {
      selector.SelectedIndex = 0;
      check("switching back to English works", L.Current == "en" && nav.Text == home[0] && L.ReadLanguage(settings) == "en");
     }
+    FeatureDialogTests.Run(check);
    } catch (Exception error) { failed++; lines.Add("FAIL | localization exception | " + error); }
    finally {
     try { if (Directory.Exists(folder)) Directory.Delete(folder, true); } catch { }

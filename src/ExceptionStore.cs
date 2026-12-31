@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 
 namespace Pravka {
+ enum ExceptionAddResult { Added, Duplicate, Invalid, SaveFailed }
  sealed class ExceptionStore {
   readonly object gate = new object();
   readonly HashSet<string> saved = new HashSet<string>(StringComparer.Ordinal);
@@ -38,6 +39,22 @@ namespace Pravka {
   internal void IgnoreForSession(string input) {
    string word = Normalize(input);
    if (word != null) lock (gate) session.Add(word);
+  }
+
+  // Manual additions are explicit persistent changes, not temporary undo state.
+  // Never claim success or change this session if the file cannot be saved.
+  internal ExceptionAddResult Add(string input) {
+   string word = Normalize(input);
+   if (word == null || word.Length < 3 || word.Length > 32) return ExceptionAddResult.Invalid;
+   lock (gate) {
+    if (saved.Contains(word)) return ExceptionAddResult.Duplicate;
+    var updated = new HashSet<string>(saved, StringComparer.Ordinal);
+    updated.Add(word);
+    if (!TrySave(updated)) return ExceptionAddResult.SaveFailed;
+    saved.Add(word);
+    session.Remove(word);
+    return ExceptionAddResult.Added;
+   }
   }
 
   internal bool Remember(string input) {

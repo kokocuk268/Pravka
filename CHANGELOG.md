@@ -8,6 +8,11 @@
 - Manage saved exceptions from the tray menu: view and remove individual words with reliable persistence.
 - English is now the default interface language, with a live English/Russian/French/German language selector. The README is available in all four languages. The autocorrection engine still supports Russian and English.
 
+- Exact prefix-indexed candidate search with deterministic ranking, smaller retained dictionaries, a validated binary cache, and bounded process-local memoization.
+- Event-first focus checks and idle watchdog replace constant high-frequency UI Automation polling; temporary pauses and password/read-only protections remain.
+- Add and search explicit word exceptions; configure app exclusions without disabling built-in protections.
+- Added reproducible comparative performance benchmarks and regression tests for dictionary corruption, exclusion persistence, four-language management dialogs, and real keyboard input.
+
 ## 0.4.1 — wider interface and safer dictionary
 
 - The window is wider, so the “Autocorrection on the fly” heading is no longer clipped.

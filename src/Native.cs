@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using System.Runtime.InteropServices;
 
@@ -71,14 +71,20 @@ namespace Pravka {
   public static bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
   public static bool Modifiers() { return Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C); }
 
-  public static string Character(Kbd key, IntPtr hwnd, bool shift) {
+  [ThreadStatic] static byte[] keyState;
+  [ThreadStatic] static StringBuilder characterText;
+  public static bool TryCharacter(Kbd key, IntPtr hwnd, bool shift, out char character) {
    uint pid; uint tid = GetWindowThreadProcessId(hwnd, out pid);
-   var state = new byte[256];
-   if (shift || Down(0x10)) state[0x10] = 0x80;
-   state[0x14] = (byte)(GetKeyState(0x14) & 1);
-   var value = new StringBuilder(8);
-   int count = ToUnicodeEx(key.vk, key.scan, state, value, value.Capacity, 4, GetKeyboardLayout(tid));
-   return count == 1 ? value.ToString() : "";
+   if (keyState == null) keyState = new byte[256];
+   if (characterText == null) characterText = new StringBuilder(8);
+   keyState[0x10] = (byte)((shift || Down(0x10)) ? 0x80 : 0);
+   keyState[0x14] = (byte)(GetKeyState(0x14) & 1);
+   int count = ToUnicodeEx(key.vk, key.scan, keyState, characterText, characterText.Capacity, 4, GetKeyboardLayout(tid));
+   character = count == 1 && characterText.Length > 0 ? characterText[0] : '\0';
+   // Keep the reusable buffer clean; only the current word needs input text.
+   for(int i=0;i<characterText.Length;i++) characterText[i]='\0';
+   characterText.Clear();
+   return count == 1 && character != '\0';
   }
 
   public static IntPtr CurrentKeyboardLayout(IntPtr hwnd) {
@@ -121,8 +127,9 @@ namespace Pravka {
    return PostMessage(hwnd, 0x50, IntPtr.Zero, layout);
   }
 
-  public static bool IsRichEdit(IntPtr focus) {
-   if (focus == GenericForTest) return false;
+  public static bool IsRichEdit(IntPtr focus) { return focus != GenericForTest && IsNativeEdit(focus); }
+
+  internal static bool IsNativeEdit(IntPtr focus) {
    var name = new StringBuilder(256); GetClassName(focus, name, name.Capacity);
    string value = name.ToString().ToLowerInvariant();
    return value.Contains("richedit") || value == "edit" || value.StartsWith("windowsforms10.edit");

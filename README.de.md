@@ -31,7 +31,7 @@ Pravka korrigiert Text während der Eingabe. Über den Hauptschalter oder das Me
 - Korrigiert Text, der mit dem falschen Tastaturlayout eingegeben wurde, und wechselt die Windows-Eingabesprache.
 - Erkennt 150.000 russische Wortformen, damit seltene, aber korrekte Wörter möglichst unverändert bleiben.
 - Macht automatische Korrekturen mit der Rücktaste rückgängig und speichert die Ausnahme.
-- Arbeitet lokal: ohne Konto, Internetverbindung, Eingabeverlauf oder Telemetrie.
+- Arbeitet lokal: ohne Konto, Internetverbindung, dauerhaft gespeicherten Eingabeverlauf oder Telemetrie.
 - Überspringt Entwicklungsumgebungen (IDEs), Terminals und Passwortfelder.
 
 Pravka funktioniert über die Windows-Barrierefreiheitsfunktionen in Notepad, Standard-Textfeldern von Browsern und vielen Editoren und Messaging-Apps. Benutzerdefinierte Textfelder werden möglicherweise nicht unterstützt. Melden Sie die betroffene Anwendung in einem GitHub-Issue.
@@ -41,8 +41,12 @@ Pravka funktioniert über die Windows-Barrierefreiheitsfunktionen in Notepad, St
 Diese Funktionen werden im Quellcode eingeführt und sind nicht in der herunterladbaren Version 0.4.1 enthalten:
 
 - **Zeitgesteuerte Pause:** Wählen Sie 5, 15 oder 30 Minuten im Menü des Infobereichs. Pravka zeigt die Uhrzeit der Fortsetzung an und setzt die Korrekturen nach Ablauf der Zeit automatisch fort, auch nach dem Ruhezustand des Computers. Sie können die Pause vorzeitig beenden; sie ändert keine gespeicherten Einstellungen und aktiviert Pravka nicht bei ausgeschaltetem Hauptschalter.
-- **Lokale Ausnahmeverwaltung:** Verwalten Sie die als Ausnahmen gespeicherten Wörter.
+- **Lokale Ausnahmen:** Fügen Sie Wörter hinzu, suchen und entfernen Sie Wörter, die nicht korrigiert werden sollen. Auch rückgängig gemachte Korrekturen werden hier gespeichert.
+- **Ausgeschlossene Apps:** Wählen Sie zusätzliche Programme, in denen die Korrektur deaktiviert ist. Die integrierte Schutzfunktion für Terminals, IDEs und Passwortmanager bleibt aktiv.
+- **Schneller und schlanker:** Ein exakter Präfixindex, ein kompaktes Binärwörterbuch und ein begrenzter Speicher-Cache beschleunigen schwierige Tippfehler. Hintergrundprüfungen reagieren auf Ereignisse. [Reproduzierbare Benchmarks](docs/PERFORMANCE.md).
 - **Oberflächensprachen:** Englisch als Standardsprache, außerdem Russisch, Französisch und Deutsch. Die Sprachauswahl ändert nur die Benutzeroberfläche; die Autokorrektur unterstützt weiterhin Russisch und Englisch.
+
+[Beispiel: Wortausnahmen](assets/pravka-exceptions-en.png) · [Beispiel: ausgeschlossene Apps](assets/pravka-excluded-apps-en.png)
 
 ## Build und Tests
 
@@ -55,6 +59,7 @@ Zum Kompilieren benötigen Sie Windows x64 und das systemseitige .NET Framework 
 .\quality-test.ps1
 .\integration-test.ps1
 .\localization-test.ps1
+.\performance-test.ps1
 .\package.ps1
 ```
 

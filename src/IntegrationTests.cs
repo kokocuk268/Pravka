@@ -1,9 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Automation;
 using System.Windows.Forms;
 
 namespace Pravka {
@@ -12,7 +14,9 @@ namespace Pravka {
    readonly string root;
    readonly RichTextBox editor;
    readonly TextBox generic;
-   readonly TextBox dummy;
+   readonly TextBox dummy, password, readOnly;
+   ExcludedAppsStore exclusions;
+   string exclusionPath;
    readonly List<string> lines = new List<string>();
    Controller controller;
    int failed;
@@ -25,12 +29,14 @@ namespace Pravka {
     TopMost = true;
     StartPosition = FormStartPosition.Manual;
     Location = new Point(40, 40);
-    ClientSize = new Size(240, 145);
+    ClientSize = new Size(240, 190);
     Opacity = 0.08;
     dummy = new TextBox { Location = new Point(2, 2), Size = new Size(20, 20) };
     editor = new RichTextBox { Location = new Point(25, 2), Size = new Size(200, 80) };
     generic = new TextBox { Location = new Point(25, 88), Size = new Size(200, 40) };
-    Controls.Add(dummy); Controls.Add(editor); Controls.Add(generic);
+    password = new TextBox { Location = new Point(25, 130), Size = new Size(200, 25), UseSystemPasswordChar = true };
+    readOnly = new TextBox { Location = new Point(25, 157), Size = new Size(200, 25), ReadOnly = true, Text = "read only" };
+    Controls.Add(dummy); Controls.Add(editor); Controls.Add(generic); Controls.Add(password); Controls.Add(readOnly);
     Shown += (s, e) => BeginInvoke((Action)RunScenarios);
    }
 
@@ -49,6 +55,26 @@ namespace Pravka {
      Thread.Sleep(10);
     }
     return Native.CurrentLanguage(Handle) == language;
+   }
+
+   bool WaitForGenericFocus(IntPtr expected) {
+    // The Windows accessibility provider may not announce a new text field
+    // immediately after a native focus change. Verify the provider is ready
+    // before synthetic typing; real input is still fail-closed when uncertain.
+    DateTime deadline = DateTime.UtcNow.AddSeconds(2);
+    while (DateTime.UtcNow < deadline) {
+     var probe = Task.Run(() => {
+      try {
+       var element = AutomationElement.FocusedElement;
+       return element != null && element.Current.HasKeyboardFocus && !element.Current.IsPassword
+        && element.Current.NativeWindowHandle == expected.ToInt32();
+      } catch { return false; }
+     });
+     while (!probe.IsCompleted && DateTime.UtcNow < deadline) { Pump(); Thread.Sleep(10); }
+     if (probe.IsCompleted && probe.Result) return true;
+     Pump(); Thread.Sleep(20);
+    }
+    return false;
    }
 
    void RequireTestFocus() {
@@ -91,7 +117,9 @@ namespace Pravka {
     bool caps = (Native.GetKeyState(0x14) & 1) != 0;
     try {
      Activate(); BringToFront(); Native.SetForegroundWindow(Handle); dummy.Focus(); Pump();
-     controller = new Controller(this, new Engine(root));
+     exclusionPath = Path.Combine(Path.GetTempPath(), "pravka-integration-exclusions-" + Guid.NewGuid().ToString("N") + ".txt");
+     exclusions = new ExcludedAppsStore(exclusionPath);
+     controller = new Controller(this, new Engine(root), exclusions, true);
 
      Activate(); BringToFront(); editor.Focus(); Native.FocusForTest(Handle, editor.Handle); Pump();
      Check("test field has keyboard focus", Native.GetForegroundWindow() == Handle && Native.Focus(Handle) == editor.Handle,
@@ -137,8 +165,9 @@ namespace Pravka {
      controller.ResetState(); generic.Text = ""; SelectLanguage(0x0409);
      generic.Focus(); Native.FocusForTest(Handle, generic.Handle); Pump();
      Native.GenericForTest = generic.Handle;
+     Check("accessibility provider confirms generic test focus", WaitForGenericFocus(generic.Handle), "");
      TypePhysical("ghbdtn"); Pump();
-     Check("generic accessibility field is replaced", generic.Text == "привет ", generic.Text);
+     Check("generic accessibility field is replaced", generic.Text == "привет ", generic.Text + " | status=" + controller.Status+" | diagnostic="+controller.IntegrationDiagnostic);
      Check("generic field switches layout to RU", WaitForLanguage(0x0419), Native.CurrentLanguage(Handle).ToString("x4"));
      Native.GenericForTest = IntPtr.Zero;
 
@@ -158,6 +187,27 @@ namespace Pravka {
      TypePhysical("ghbdtn"); Pump();
      Check("next complete word corrects after resume", editor.Text == "ghbdtn привет " && controller.Corrections == beforePause + 1,
       editor.Text + " | corrections=" + controller.Corrections + "/" + beforePause);
+
+     int beforeProtected = controller.Corrections;
+     controller.ResetState(); password.Clear(); SelectLanguage(0x0409);
+     password.Focus(); Native.FocusForTest(Handle, password.Handle); Pump();
+     TypePhysical("ghbdtn"); Pump();
+     Check("password field is never autocorrected", password.Text == "ghbdtn " && controller.Corrections == beforeProtected, "");
+     Check("password field keeps original keyboard layout", Native.CurrentLanguage(Handle) == 0x0409, "");
+     password.Clear();
+     controller.ResetState(); readOnly.Focus(); Native.FocusForTest(Handle, readOnly.Handle); Pump();
+     TypePhysical("ghbdtn"); Pump();
+     Check("read-only field is never autocorrected", readOnly.Text == "read only" && controller.Corrections == beforeProtected, "");
+
+     const string app = "pravka"; // Logical identity of this harness only.
+     Check("custom exclusion saved", exclusions.Add(app) == ExcludedAppAddResult.Added, "");
+     controller.ResetState(); editor.Clear(); SelectLanguage(0x0409); editor.Focus(); Native.FocusForTest(Handle,editor.Handle); Pump();
+     TypePhysical("ghbdtn"); Pump();
+     Check("custom excluded app remains unchanged", editor.Text == "ghbdtn " && controller.Corrections == beforeProtected, editor.Text);
+     Check("custom exclusion removed", exclusions.Remove(app), "");
+     controller.ResetState(); editor.Clear(); SelectLanguage(0x0409);
+     Thread.Sleep(2100); Pump(); TypePhysical("ghbdtn"); Pump();
+     Check("typing after idle and removing exclusion still corrects", editor.Text == "привет " && controller.Corrections == beforeProtected+1, editor.Text);
     }
     catch (Exception error) {
      failed++; lines.Add("FAIL | integration exception | " + error);
@@ -166,6 +216,7 @@ namespace Pravka {
      if (caps != ((Native.GetKeyState(0x14) & 1) != 0)) try { Key(0x14); } catch { }
      Native.GenericForTest = IntPtr.Zero;
      if (controller != null) { controller.Dispose(); controller = null; }
+     if (exclusionPath != null) try { File.Delete(exclusionPath); } catch { }
      lines.Add("Failed: " + failed);
      Close();
     }

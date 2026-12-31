@@ -31,7 +31,7 @@ Pravka corrige le texte au fil de la saisie. Vous pouvez le mettre en pause à l
 - Corrige le texte saisi avec la mauvaise disposition de clavier et change la langue de saisie de Windows.
 - Reconnaît 150 000 formes de mots russes pour éviter de modifier des mots rares mais valides.
 - Permet d’annuler une correction automatique avec la touche Retour arrière et mémorise l’exception.
-- Fonctionne localement : aucun compte, aucune connexion Internet, aucun historique de saisie et aucune télémétrie.
+- Fonctionne localement : aucun compte, aucune connexion Internet, aucun historique de saisie persistant et aucune télémétrie.
 - Ignore les environnements de développement (IDE), les terminaux et les champs de mot de passe.
 
 Pravka fonctionne avec le Bloc-notes, les champs de texte standard des navigateurs et de nombreux éditeurs et applications de messagerie via les fonctions d’accessibilité de Windows. Certains champs de texte personnalisés peuvent ne pas être pris en charge. Si vous rencontrez ce problème, signalez l’application concernée dans un ticket GitHub.
@@ -41,8 +41,12 @@ Pravka fonctionne avec le Bloc-notes, les champs de texte standard des navigateu
 Ces fonctions sont introduites dans le code source et ne sont pas incluses dans la version 0.4.1 téléchargeable :
 
 - **Pause temporaire :** choisissez 5, 15 ou 30 minutes dans le menu de la zone de notification. Pravka affiche l’heure de reprise et réactive automatiquement les corrections à l’expiration du délai, même après une mise en veille. Vous pouvez reprendre plus tôt ; la pause ne modifie pas les paramètres enregistrés et n’active pas Pravka si l’interrupteur principal est désactivé.
-- **Gestion locale des exceptions :** gérez les mots enregistrés comme exceptions.
+- **Exceptions locales :** ajoutez, recherchez et supprimez les mots à ne pas corriger. Les annulations de correction y sont également enregistrées.
+- **Applications exclues :** choisissez les applications où la correction est désactivée. Les protections intégrées des terminaux, des IDE et des gestionnaires de mots de passe restent actives.
+- **Plus rapide et plus léger :** un index de préfixes exact, un dictionnaire binaire compact et un cache mémoire limité accélèrent les corrections complexes. Les vérifications en arrière-plan réagissent aux événements. [Mesures reproductibles](docs/PERFORMANCE.md).
 - **Langues de l’interface :** anglais par défaut, avec le russe, le français et l’allemand au choix. Le sélecteur modifie uniquement l’interface ; la correction automatique reste disponible en russe et en anglais.
+
+[Exemple : exceptions de mots](assets/pravka-exceptions-en.png) · [Exemple : applications exclues](assets/pravka-excluded-apps-en.png)
 
 ## Compilation et tests
 
@@ -55,6 +59,7 @@ La compilation nécessite Windows x64 et le .NET Framework 4.x du système. Ni I
 .\quality-test.ps1
 .\integration-test.ps1
 .\localization-test.ps1
+.\performance-test.ps1
 .\package.ps1
 ```
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -18,7 +18,7 @@ namespace Pravka {
    if (args.Length > 0 && args[0] == "--integration-test") {
     Application.EnableVisualStyles();
     Application.SetCompatibleTextRenderingDefault(false);
-    return IntegrationTests.Run(root, args.Length > 1 ? args[1] : Path.Combine(root, "integration-tests.txt"));
+    return IntegrationTests.Run(args.Length > 2 ? args[2] : root, args.Length > 1 ? args[1] : Path.Combine(root, "integration-tests.txt"));
    }
    if (args.Length > 0 && args[0] == "--localization-test") {
     Application.EnableVisualStyles();

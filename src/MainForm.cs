@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace Pravka {
  sealed class MainForm : Form {
-  const string Version = "0.4.2";
+  const string Version = "0.4.3";
   readonly string config;
   readonly float scale;
   readonly Toggle master, spelling, layout;
@@ -23,7 +23,7 @@ namespace Pravka {
   Controller controller;
   NotifyIcon tray;
   Hint hint;
-  bool quitting, syncing;
+  bool quitting, syncing, managingDialog;
 
   int U(int value) { return Math.Max(1, (int)Math.Round(value * scale)); }
   Point P(int x, int y) { return new Point(U(x), U(y)); }
@@ -204,8 +204,9 @@ namespace Pravka {
    }
 
    var engine = new Engine(root);
+   var excludedApps = new ExcludedAppsStore(Path.Combine(root, "excluded-apps.txt"));
    Handle.ToString();
-   controller = new Controller(this, engine);
+   controller = new Controller(this, engine, excludedApps);
    hint = new Hint();
    controller.Suggest = value => hint.Display(L.Text("hint.maybe", value));
    controller.Changed = RefreshStatus;
@@ -213,16 +214,14 @@ namespace Pravka {
    uiTimer.Tick += (s, e) => {
     if (controller == null) return;
     if (timedPause.Expire(DateTime.UtcNow)) Apply(false, true);
-    RefreshStatus();
    };
-   uiTimer.Start();
+   // This timer is only needed during a temporary pause; normally the
+   // controller signals visible status changes directly.
 
    var menu = new ContextMenuStrip();
    LocalMenu(menu.Items, "menu.open", (s, e) => Restore());
-   LocalMenu(menu.Items, "menu.exceptions", (s, e) => {
-    Restore();
-    using (var dialog = new ExceptionManagerDialog(engine)) dialog.ShowDialog(this);
-   });
+   LocalMenu(menu.Items, "menu.exceptions", (s, e) => ShowManagementDialog(() => new ExceptionManagerDialog(engine)));
+   LocalMenu(menu.Items, "menu.excludedApps", (s, e) => ShowManagementDialog(() => new ExcludedAppsDialog(excludedApps)));
    LocalMenu(menu.Items, "menu.toggle", (s, e) => {
     if (timedPause.UntilUtc.HasValue) ResumeTemporarily();
     else master.Checked = !master.Checked;
@@ -237,7 +236,7 @@ namespace Pravka {
    tray = new NotifyIcon { Icon = Icon, Text = L.Text("tray.enabled"), Visible = true, ContextMenuStrip = menu };
    tray.DoubleClick += (s, e) => Restore();
    Apply();
-   if (startHidden) Shown += (s, e) => Hide();
+   Shown += (s, e) => { if (startHidden) Hide(); else RefreshStatus(); };
    FormClosing += (s, e) => { if (!quitting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } };
   }
 
@@ -300,6 +299,22 @@ namespace Pravka {
    Apply(true, true);
   }
 
+  void ShowManagementDialog(Func<Form> createDialog) {
+   if (managingDialog) return;
+   Restore();
+   managingDialog = true;
+   // Do not autocorrect words or executable names being entered in the
+   // management dialogs. Leave the persisted master switch and timed pause alone.
+   Apply(false);
+   try {
+    using (Form dialog = createDialog()) { dialog.Icon = Icon; dialog.ShowDialog(this); }
+   }
+   finally {
+    managingDialog = false;
+    if (!quitting && !IsDisposed) Apply(false, true);
+   }
+  }
+
   void PauseFor(int minutes) {
    if (!master.Checked) return; // A timed pause must never enable a manually disabled app.
    timedPause.Start(DateTime.UtcNow, minutes);
@@ -313,7 +328,7 @@ namespace Pravka {
   }
 
   void RefreshStatus() {
-   if (controller == null) return;
+   if (controller == null || !Visible) return;
    if (master.Checked && timedPause.IsActive(DateTime.UtcNow))
     status.Text = L.Text("status.until", timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm"));
    else status.Text = master.Checked ? controller.Status : L.Text("status.paused");
@@ -324,16 +339,20 @@ namespace Pravka {
    DateTime now = DateTime.UtcNow;
    bool temporary = timedPause.IsActive(now);
    if (controller != null) {
-    controller.Enabled = timedPause.AllowsCorrection(master.Checked, now);
+    controller.Enabled = !managingDialog && timedPause.AllowsCorrection(master.Checked, now);
     controller.Spelling = spelling.Checked; controller.Layout = layout.Checked;
     controller.ResetState(skipCurrentFragment);
     if (!controller.Enabled && hint != null) hint.Hide();
    }
    if (tray != null) {
     tray.Text = temporary && master.Checked ? L.Text("tray.until", timedPause.UntilUtc.Value.ToLocalTime().ToString("HH:mm"))
-     : master.Checked ? L.Text("tray.enabled") : L.Text("tray.paused");
+     : master.Checked && !managingDialog && (controller == null || !controller.ExclusionsUnavailable) ? L.Text("tray.enabled") : L.Text("tray.paused");
     timedPauseMenu.Enabled = master.Checked;
     resumeMenu.Enabled = temporary && master.Checked;
+   }
+   if (uiTimer != null) {
+    if (temporary && master.Checked) uiTimer.Start();
+    else uiTimer.Stop();
    }
    RefreshStatus();
    if (!saveSettings) return;
@@ -345,7 +364,7 @@ namespace Pravka {
    }); } catch { }
   }
 
-  void Restore() { Show(); WindowState = FormWindowState.Normal; Activate(); }
+  void Restore() { Show(); WindowState = FormWindowState.Normal; Activate(); RefreshStatus(); }
   void Quit() {
    quitting = true;
    if (controller != null) { controller.Dispose(); controller = null; }

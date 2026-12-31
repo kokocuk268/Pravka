@@ -2,5 +2,5 @@
 [assembly: AssemblyTitle("Pravka")]
 [assembly: AssemblyDescription("Local Russian and English typo correction for Windows")]
 [assembly: AssemblyProduct("Pravka")]
-[assembly: AssemblyVersion("0.4.2.0")]
-[assembly: AssemblyFileVersion("0.4.2.0")]
+[assembly: AssemblyVersion("0.4.3.0")]
+[assembly: AssemblyFileVersion("0.4.3.0")]

@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Security.Cryptography;
 using System.Collections.Generic;
 
 namespace Pravka {
@@ -11,65 +12,50 @@ namespace Pravka {
  }
 
  public sealed class Engine {
-  sealed class WordEntry {
-   public string Text; public long Frequency;
+  struct WordEntry {
+   public readonly string Text; public readonly long Frequency;
    public WordEntry(string text, long frequency) { Text = text; Frequency = frequency; }
   }
   sealed class Candidate {
-   public string Text; public long Frequency; public int Distance; public double Score;
+   public string Text; public long Frequency; public int Distance, Order; public double Score;
   }
 
-  readonly Dictionary<string,long> words = new Dictionary<string,long>(StringComparer.Ordinal);
+  // Frequency words are recognized directly by the trie; retain only extras.
   readonly HashSet<string> recognized = new HashSet<string>(StringComparer.Ordinal);
-  readonly Dictionary<int,List<WordEntry>> buckets = new Dictionary<int,List<WordEntry>>();
+  readonly WordEntry[] entries;
+  readonly CandidateIndex index;
+  // Only bounded transient fuzzy results keyed by an ephemeral keyed digest,
+  // not raw typed fragments or a persisted history; every Check still validates
+  // the current toggles, user exceptions, recognition and casing before lookup.
+  const int CacheCapacity = 256;
+  readonly Dictionary<string,Candidate[]> cache = new Dictionary<string,Candidate[]>(StringComparer.Ordinal);
+  readonly Queue<string> cacheOrder = new Queue<string>();
+  readonly object cacheGate = new object();
+  readonly byte[] cacheSecret = CreateCacheSecret();
   readonly Dictionary<string,string> known = new Dictionary<string,string>(StringComparer.Ordinal);
   readonly ExceptionStore exceptions;
-  public int Count { get { return recognized.Count; } }
+  readonly int dictionaryCount;
+  public int Count { get { return dictionaryCount; } }
 
   public Engine(string root) {
    exceptions = new ExceptionStore(Path.Combine(root, "exceptions.txt"));
-   foreach (string language in new[] { "ru", "en" }) {
-    foreach (string line in File.ReadLines(Path.Combine(root, "data", language + "_50k.txt"), Encoding.UTF8)) {
-     string[] parts = line.Split(' '); long frequency;
-     if (parts.Length == 2 && parts[0].All(Char.IsLetter) && Int64.TryParse(parts[1], out frequency)) {
-      words[parts[0]] = frequency; recognized.Add(parts[0]);
-     }
-    }
-   }
-   string recognitionPath = Path.Combine(root, "data", "ru_recognition_150k.txt");
-   if (File.Exists(recognitionPath)) foreach (string line in File.ReadLines(recognitionPath, Encoding.UTF8)) {
-    int separator = line.IndexOf(' ');
-    string value = separator < 0 ? line : line.Substring(0, separator);
-    if (value.Length > 0 && value.All(Char.IsLetter)) recognized.Add(value);
-   }
-   string protectedPath = Path.Combine(root, "data", "protected_words.txt");
-   if (File.Exists(protectedPath)) foreach (string line in File.ReadLines(protectedPath, Encoding.UTF8)) {
-    string value = line.Trim().ToLowerInvariant();
-    if (value.Length > 0 && value[0] != '#' && value.All(Char.IsLetter)) recognized.Add(value);
-   }
-   foreach (KeyValuePair<string,long> item in words) {
-    List<WordEntry> bucket;
-    if (!buckets.TryGetValue(item.Key.Length, out bucket)) buckets[item.Key.Length] = bucket = new List<WordEntry>();
-    bucket.Add(new WordEntry(item.Key, item.Value));
-   }
-
-   string correctionsPath = Path.Combine(root, "data", "corrections.txt");
-   if (File.Exists(correctionsPath)) foreach (string line in File.ReadLines(correctionsPath, Encoding.UTF8)) {
-    string value = line.Trim();
-    if (value.Length == 0 || value[0] == '#') continue;
-    int equals = value.IndexOf('=');
-    if (equals > 0 && equals < value.Length - 1)
-     known[value.Substring(0, equals).ToLowerInvariant()] = value.Substring(equals + 1);
-   }
+   var words = new Dictionary<string,long>(StringComparer.Ordinal);
+   DictionaryData.Load(root,
+    (word, frequency) => words[word] = frequency,
+    word => { if (!words.ContainsKey(word)) recognized.Add(word); },
+    (word, replacement) => known[word] = replacement);
+   dictionaryCount = words.Count + recognized.Count;
+   entries = words.Select(item => new WordEntry(item.Key, item.Value)).ToArray();
+   index = new CandidateIndex(entries.Select(item => item.Text).ToArray());
   }
 
   public bool Ignore(string input) { return exceptions.Remember(input); }
+  internal ExceptionAddResult AddException(string input) { return exceptions.Add(input); }
   internal void IgnoreForSession(string input) { exceptions.IgnoreForSession(input); }
   internal string[] SavedExceptions() { return exceptions.SavedWords(); }
   internal bool RemoveException(string word) { return exceptions.Remove(word); }
 
-  static bool Cyrillic(char value) { return value >= 'а' && value <= 'я' || value == 'ё'; }
-  static bool SameAlphabet(string a, string b) { return Cyrillic(a[0]) == Cyrillic(b[0]); }
+  internal static bool Cyrillic(char value) { return value >= 'а' && value <= 'я' || value == 'ё'; }
 
   public static string Flip(string input) {
    const string en = "`qwertyuiop[]asdfghjkl;'zxcvbnm,.";
@@ -95,13 +81,13 @@ namespace Pravka {
    return output;
   }
 
-  long Frequency(string value) { long result; return words.TryGetValue(value, out result) ? result : 0; }
-  bool Recognized(string value) { return recognized.Contains(value); }
+  long Frequency(string value) { int id = index.FindExact(value); return id < 0 ? 0 : entries[id].Frequency; }
+  bool Recognized(string value) { return recognized.Contains(value) || index.FindExact(value) >= 0; }
 
+  static readonly string[] RussianRows = { "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю" };
+  static readonly string[] EnglishRows = { "qwertyuiop", "asdfghjkl", "zxcvbnm" };
   static bool Neighbours(char a, char b) {
-   string[] rows = Cyrillic(a)
-    ? new[] { "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю" }
-    : new[] { "qwertyuiop", "asdfghjkl", "zxcvbnm" };
+   string[] rows = Cyrillic(a) ? RussianRows : EnglishRows;
    int ar = -1, br = -1, ac = 0, bc = 0;
    for (int row = 0; row < rows.Length; row++) {
     int column = rows[row].IndexOf(a); if (column >= 0) { ar = row; ac = column; }
@@ -124,9 +110,8 @@ namespace Pravka {
    return 1.0;
   }
 
-  // Restricted Damerau-Levenshtein. Arrays are reused for the entire query to avoid
-  // allocations while scanning the relevant word-length buckets.
-  static int Distance(string a, string b, int limit, int[] older, int[] previous, int[] current) {
+  // Keep the original ranking distance as a final check on indexed candidates.
+  internal static int Distance(string a, string b, int limit, int[] older, int[] previous, int[] current) {
    if (Math.Abs(a.Length - b.Length) > limit) return limit + 1;
    int n = b.Length;
    for (int j = 0; j <= n; j++) previous[j] = j;
@@ -147,25 +132,50 @@ namespace Pravka {
    return previous[n];
   }
 
+  static byte[] CreateCacheSecret() {
+   byte[] key = new byte[32];
+   using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(key);
+   return key;
+  }
+
+  string CacheKey(string input) {
+   using (var mac = new HMACSHA256(cacheSecret)) return Convert.ToBase64String(mac.ComputeHash(Encoding.Unicode.GetBytes(input)));
+  }
+
   Candidate[] Nearby(string input, int limit) {
-   var best = new List<Candidate>();
+   string key = limit == 2 ? CacheKey(input) : null;
+   Candidate[] cached;
+   if (limit == 2) lock (cacheGate) if (cache.TryGetValue(key, out cached)) return cached;
+   var best = new List<Candidate>(4);
    int capacity = input.Length + limit + 2;
    int[] older = new int[capacity], previous = new int[capacity], current = new int[capacity];
-   for (int length = Math.Max(3, input.Length - limit); length <= input.Length + limit; length++) {
-    List<WordEntry> bucket; if (!buckets.TryGetValue(length, out bucket)) continue;
-    foreach (WordEntry entry in bucket) {
-     if (!SameAlphabet(input, entry.Text)) continue;
-     int distance = Distance(input, entry.Text, limit, older, previous, current);
-     if (distance == 0 || distance > limit) continue;
-     double score = entry.Frequency * TypingBoost(input, entry.Text) / (distance == 1 ? 1.0 : 7.0);
-     var candidate = new Candidate { Text = entry.Text, Frequency = entry.Frequency, Distance = distance, Score = score };
-     int position = best.FindIndex(item => score > item.Score);
-     if (position < 0) best.Add(candidate); else best.Insert(position, candidate);
-     if (best.Count > 3) best.RemoveAt(3);
+   index.Visit(input, limit, order => {
+    WordEntry entry = entries[order];
+    int distance = Distance(input, entry.Text, limit, older, previous, current);
+    if (distance == 0 || distance > limit) return;
+    double score = entry.Frequency * TypingBoost(input, entry.Text) / (distance == 1 ? 1.0 : 7.0);
+    // Previous bucket traversal was by length, then dictionary insertion order.
+    // Use that exact order on equal scores instead of the trie's traversal order.
+    int position = 0;
+    while (position < best.Count) {
+     Candidate other = best[position];
+     if (score > other.Score || (score == other.Score &&
+      (entry.Text.Length < other.Text.Length || (entry.Text.Length == other.Text.Length && order < other.Order)))) break;
+     position++;
     }
+    if (position >= 3) return;
+    best.Insert(position, new Candidate { Text = entry.Text, Frequency = entry.Frequency, Distance = distance, Score = score, Order = order });
+    if (best.Count > 3) best.RemoveAt(3);
+   });
+   Candidate[] result = best.ToArray();
+   if (limit == 2) lock (cacheGate) {
+    if (cache.TryGetValue(key, out cached)) return cached;
+    if (cache.Count == CacheCapacity) cache.Remove(cacheOrder.Dequeue());
+    cache.Add(key, result); cacheOrder.Enqueue(key);
    }
-   return best.ToArray();
+   return result;
   }
+
   public Decision Check(string input, bool spelling, bool layout) {
    var unchanged = new Decision(input, "none", null);
    if (String.IsNullOrEmpty(input) || input.Length < 3 || input.Length > 32 || !input.All(Char.IsLetter)) return unchanged;

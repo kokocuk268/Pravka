@@ -8,6 +8,7 @@ dist/
 # Local application state and test output
 settings.txt
 exceptions.txt
+excluded-apps.txt
 tests.txt
 
 # Editor files
@@ -15,3 +16,6 @@ tests.txt
 .idea/
 *.user
 *.suo
+
+# Generated, reproducible dictionary cache
+data/dictionary.bin

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -66,7 +66,7 @@ namespace Pravka {
    { "status.checking", new[] { "Checking the active field…", "Проверяю активное поле…", "Vérification du champ actif…", "Aktives Feld wird geprüft…" } },
    { "error.hook", new[] { "Could not attach the keyboard handler: {0}", "Не удалось подключить обработку клавиатуры: {0}", "Impossible d’activer le clavier : {0}", "Tastatur-Hook konnte nicht eingerichtet werden: {0}" } },
    { "status.unsupported", new[] { "Field not supported", "Поле не поддерживается", "Champ non pris en charge", "Feld nicht unterstützt" } },
-   { "status.blocked", new[] { "Paused in code and terminals · {0}", "Пауза в коде и терминалах · {0}", "Pause dans le code et les terminaux · {0}", "Pause in Code und Terminals · {0}" } },
+
    { "status.active", new[] { "Active · {0}", "Активно · {0}", "Actif · {0}", "Aktiv · {0}" } },
    { "status.waiting", new[] { "Waiting for a text field · {0}", "Ожидаю обычное поле ввода · {0}", "En attente d’un champ de texte · {0}", "Warte auf ein Textfeld · {0}" } },
    { "status.unsafe", new[] { "Cannot safely check the field", "Не могу безопасно проверить поле", "Impossible de vérifier le champ en toute sécurité", "Feld kann nicht sicher geprüft werden" } },
@@ -78,13 +78,45 @@ namespace Pravka {
    { "error.already", new[] { "Pravka is already running. Look for its icon in the system tray.", "Правка уже работает — ищи её значок рядом с часами.", "Pravka est déjà en cours. Son icône se trouve dans la zone de notification.", "Pravka läuft bereits. Das Symbol befindet sich im Infobereich." } },
    { "error.start", new[] { "Could not start Pravka.\n\n{0}", "Не удалось запустить Правку.\n\n{0}", "Impossible de démarrer Pravka.\n\n{0}", "Pravka konnte nicht gestartet werden.\n\n{0}" } },
    { "exceptions.title", new[] { "Pravka exceptions", "Исключения Правки", "Exceptions Pravka", "Pravka-Ausnahmen" } },
-   { "exceptions.explain", new[] { "Only words saved after undo are listed here. Remove an exception to let Pravka check that word again.", "Здесь только слова, сохранённые после отмены исправления. Удалите исключение, чтобы Правка снова проверяла это слово.", "Seuls les mots enregistrés après annulation apparaissent ici. Supprimez une exception pour que Pravka vérifie à nouveau ce mot.", "Hier stehen nur nach dem Rückgängigmachen gespeicherte Wörter. Entfernen Sie eine Ausnahme, damit Pravka das Wort erneut prüft." } },
+
    { "exceptions.list", new[] { "Saved exceptions", "Сохранённые исключения", "Exceptions enregistrées", "Gespeicherte Ausnahmen" } },
    { "exceptions.remove", new[] { "&Remove selected", "&Удалить выбранное", "&Supprimer la sélection", "Auswahl &entfernen" } },
    { "exceptions.close", new[] { "&Close", "&Закрыть", "&Fermer", "&Schließen" } },
    { "exceptions.empty", new[] { "No saved exceptions", "Нет сохранённых исключений", "Aucune exception enregistrée", "Keine gespeicherten Ausnahmen" } },
    { "exceptions.count", new[] { "Saved words: {0}", "Сохранено слов: {0}", "Mots enregistrés : {0}", "Gespeicherte Wörter: {0}" } },
    { "exceptions.error", new[] { "Could not save changes. The exception was not removed. Please try again.", "Не удалось сохранить изменения. Исключение не удалено. Попробуйте ещё раз.", "Impossible d’enregistrer les modifications. L’exception n’a pas été supprimée. Réessayez.", "Änderungen konnten nicht gespeichert werden. Die Ausnahme wurde nicht entfernt. Versuchen Sie es erneut." } },
+   { "menu.excludedApps", new[] { "Excluded apps…", "Исключённые приложения…", "Applications exclues…", "Ausgeschlossene Apps…" } },
+   { "settings.excludedApps", new[] { "Excluded apps", "Исключённые приложения", "Applications exclues", "Ausgeschlossene Apps" } },
+   { "exceptions.explain", new[] { "Add words to protect them from correction. Undoing a correction also saves an exception here.", "Добавьте слова, которые не нужно исправлять. При отмене исправления слово тоже сохраняется здесь.", "Ajoutez les mots à ne pas corriger. Annuler une correction enregistre aussi une exception ici.", "Fügen Sie Wörter hinzu, die nicht korrigiert werden sollen. Rückgängig gemachte Korrekturen landen ebenfalls hier." } },
+   { "exceptions.search", new[] { "Search:", "Поиск:", "Rechercher :", "Suchen:" } },
+   { "exceptions.entry", new[] { "Word to add (3–32 letters)", "Слово для добавления (3–32 буквы)", "Mot à ajouter (3–32 lettres)", "Wort hinzufügen (3–32 Buchstaben)" } },
+   { "exceptions.add", new[] { "&Add word", "&Добавить", "&Ajouter", "&Hinzufügen" } },
+   { "exceptions.added", new[] { "Exception added. This word will no longer be corrected.", "Исключение добавлено. Это слово больше не будет исправляться.", "Exception ajoutée. Ce mot ne sera plus corrigé.", "Ausnahme hinzugefügt. Dieses Wort wird nicht mehr korrigiert." } },
+   { "exceptions.duplicate", new[] { "This word is already saved as an exception.", "Это слово уже сохранено в исключениях.", "Ce mot est déjà enregistré comme exception.", "Dieses Wort ist bereits als Ausnahme gespeichert." } },
+   { "exceptions.invalid", new[] { "Enter one word containing 3–32 letters, without spaces or punctuation.", "Введите одно слово из 3–32 букв без пробелов и знаков препинания.", "Saisissez un seul mot de 3 à 32 lettres, sans espace ni ponctuation.", "Geben Sie ein Wort mit 3–32 Buchstaben ohne Leer- oder Satzzeichen ein." } },
+   { "exceptions.addError", new[] { "Could not save the exception. It was not added.", "Не удалось сохранить исключение. Слово не добавлено.", "Impossible d’enregistrer l’exception. Elle n’a pas été ajoutée.", "Die Ausnahme konnte nicht gespeichert werden. Sie wurde nicht hinzugefügt." } },
+   { "exceptions.removed", new[] { "Exception removed.", "Исключение удалено.", "Exception supprimée.", "Ausnahme entfernt." } },
+   { "exceptions.filtered", new[] { "Showing {0} of {1} saved words", "Показано {0} из {1} слов", "{0} mot(s) affiché(s) sur {1}", "{0} von {1} Wörtern" } },
+   { "status.blocked", new[] { "Corrections paused · {0}", "Исправления на паузе · {0}", "Corrections en pause · {0}", "Korrektur pausiert · {0}" } },
+   { "apps.title", new[] { "Excluded apps", "Исключённые приложения", "Applications exclues", "Ausgeschlossene Apps" } },
+   { "apps.explain", new[] { "Turn off correction in selected apps. Built-in protections for terminals, development tools and password managers cannot be removed.", "Отключите исправления в нужных приложениях.\nЗащита терминалов, IDE и менеджеров паролей всегда активна.", "Désactivez la correction dans les applications choisies. La protection des terminaux, des IDE et des gestionnaires de mots de passe reste active.", "Deaktivieren Sie die Korrektur in ausgewählten Apps. Der Schutz für Terminals, IDEs und Passwortmanager bleibt aktiv." } },
+   { "apps.list", new[] { "Your excluded apps", "Ваши исключённые приложения", "Vos applications exclues", "Ihre ausgeschlossenen Apps" } },
+   { "apps.entry", new[] { "Process name or executable (.exe)", "Имя процесса или файл программы (.exe)", "Nom du processus ou fichier (.exe)", "Prozessname oder Programmdatei (.exe)" } },
+   { "apps.browse", new[] { "&Browse…", "&Обзор…", "&Parcourir…", "&Durchsuchen…" } },
+   { "apps.add", new[] { "&Exclude", "&Исключить", "&Exclure", "&Ausschließen" } },
+   { "apps.remove", new[] { "&Remove selected", "&Удалить выбранное", "&Supprimer la sélection", "Auswahl &entfernen" } },
+   { "apps.added", new[] { "App excluded. Pravka will not correct text in it.", "Приложение исключено. Правка не будет исправлять в нём текст.", "Application exclue. Pravka n’y corrigera plus le texte.", "App ausgeschlossen. Pravka korrigiert dort keinen Text mehr." } },
+   { "apps.removed", new[] { "App removed from your exclusions.", "Приложение удалено из ваших исключений.", "Application retirée de vos exclusions.", "App aus Ihren Ausnahmen entfernt." } },
+   { "apps.duplicate", new[] { "This app is already in your excluded apps.", "Это приложение уже в вашем списке исключений.", "Cette application est déjà exclue.", "Diese App ist bereits ausgeschlossen." } },
+   { "apps.default", new[] { "This app is already protected by Pravka’s built-in safeguards.", "Приложение уже защищено встроенными правилами Правки.", "Cette application est déjà protégée par les règles intégrées de Pravka.", "Diese App wird bereits durch Pravkas integrierten Schutz abgedeckt." } },
+   { "apps.invalid", new[] { "Enter a valid process name (for example, excel.exe), not a file path.", "Введите имя процесса (например, excel.exe), а не путь к файлу.", "Saisissez un nom de processus (p. ex. excel.exe), pas un chemin.", "Geben Sie einen Prozessnamen (z. B. excel.exe) ein, keinen Dateipfad." } },
+   { "apps.empty", new[] { "No custom excluded apps", "Нет дополнительных исключённых приложений", "Aucune application exclue personnalisée", "Keine benutzerdefinierten App-Ausnahmen" } },
+   { "apps.count", new[] { "Custom excluded apps: {0}", "Дополнительных исключений: {0}", "Applications exclues : {0}", "Benutzerdefinierte App-Ausnahmen: {0}" } },
+   { "apps.saveError", new[] { "Could not save the change. The exclusion list was not changed.", "Не удалось сохранить изменения. Список исключений не изменён.", "Impossible d’enregistrer la modification. La liste est inchangée.", "Änderung konnte nicht gespeichert werden. Die Ausnahmeliste ist unverändert." } },
+   { "apps.unavailable", new[] { "Saved list unavailable", "Сохранённый список недоступен", "Liste enregistrée indisponible", "Gespeicherte Liste nicht verfügbar" } },
+   { "status.exclusionsUnavailable", new[] { "Exclusions unavailable · paused", "Список исключений недоступен · пауза", "Exclusions indisponibles · pause", "Ausnahmen nicht verfügbar · Pause" } },
+   { "apps.loadError", new[] { "Corrections are paused. Check excluded-apps.txt and restart Pravka.", "Исправления на паузе. Проверьте excluded-apps.txt и перезапустите Правку.", "Correction en pause. Vérifiez excluded-apps.txt et redémarrez Pravka.", "Korrektur pausiert. Prüfen Sie excluded-apps.txt und starten Sie Pravka neu." } },
+   { "apps.fileFilter", new[] { "Executable files (*.exe)|*.exe", "Исполняемые файлы (*.exe)|*.exe", "Fichiers exécutables (*.exe)|*.exe", "Programmdateien (*.exe)|*.exe" } },
   };
 
   public static string Normalize(string language) {

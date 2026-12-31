@@ -31,7 +31,7 @@ Pravka corrects text as you type. You can pause it using the main switch or the 
 - Repairs text typed with the wrong keyboard layout and switches the Windows input language.
 - Recognizes 150,000 Russian word forms to help preserve uncommon but valid words.
 - Lets you undo an automatic correction with Backspace and remembers your exception.
-- Works locally: no account, internet connection, typing history or telemetry.
+- Works locally: no account, internet connection, persistent typing history or telemetry.
 - Skips IDEs, terminals and password fields.
 
 Pravka works with Notepad, standard browser text fields and many editors and messaging apps through Windows Accessibility. Custom text fields may not be supported. If you encounter one, please report the application in a GitHub issue.
@@ -41,8 +41,14 @@ Pravka works with Notepad, standard browser text fields and many editors and mes
 These features are being introduced in the source tree, not the downloadable 0.4.1 release:
 
 - **Timed pause:** select 5, 15 or 30 minutes from the tray menu. Pravka shows when it will resume and automatically resumes when the time expires, even after sleep. You can resume early; a timed pause does not change saved settings or override the main switch when disabled.
-- **Local exception management:** manage the words saved as exceptions.
+- **Local exception management:** add, search and remove words that should never be corrected; exceptions saved by undo appear here too.
+- **App exclusions:** choose additional apps where correction is disabled. The built-in protections for terminals, IDEs and password managers remain mandatory.
+- **Faster and lighter:** an exact prefix index, compact dictionary cache and bounded in-memory memoization speed up hard typos. Background checks are event-driven. [Reproducible benchmarks](docs/PERFORMANCE.md).
 - **Interface languages:** English by default, with Russian, French and German available. The language selector changes the interface only; autocorrection still supports Russian and English.
+
+**Management dialogs (development build, example entries):**
+
+<img src="assets/pravka-exceptions-en.png" alt="Word exception manager" width="46%"> <img src="assets/pravka-excluded-apps-en.png" alt="Application exclusions manager" width="46%">
 
 ## Build and test
 
@@ -55,6 +61,7 @@ Building from source requires Windows x64 and the system .NET Framework 4.x. Int
 .\quality-test.ps1
 .\integration-test.ps1
 .\localization-test.ps1
+.\performance-test.ps1
 .\package.ps1
 ```
 

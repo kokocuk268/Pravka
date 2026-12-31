@@ -28,6 +28,12 @@ The stress test uses 1,000 common Russian words and 500 English words. For each 
 
 Verified on Windows 11 x64 at 250% display scaling: 6/6 data hashes, 107/107 unit checks, 17/17 quality assertions (6,000 cases; no incorrect automatic replacements), 18/18 keyboard integration checks, and 21/21 localization checks. The release packaging script also completed successfully.
 
+## Development build 0.4.3
+
+Verified on Windows 11 x64 at 250% display scaling: 6/6 data hashes, 141/141 unit checks, 17/17 quality assertions (6,000 cases; zero incorrect automatic replacements), 26/26 real keyboard integration checks, and 71/71 localization and dialog checks. The integration harness runs in its own test-only window under an isolated process name ignored by an already-running installed Pravka, without changing its settings. Multiple full runs passed; a run interrupted by loss of foreground was aborted safely and repeated.
+
+The optimized engine is checked against the baseline using an identical 6,064-query corpus (decision digest includes text, correction kind and suggestion). See [Performance](PERFORMANCE.md) for measured results, reproducible benchmarks, and limitations. The test suite also covers compact binary cache fallback, immutable default app exclusions, editable custom exclusions, word exception management and UI geometry in all four languages.
+
 ## Test examples
 
 | Typed | Result |
@@ -40,4 +46,4 @@ Verified on Windows 11 x64 at 250% display scaling: 6/6 data hashes, 107/107 uni
 | `wrold ` | `world ` |
 | Backspace after a correction | original word + saved exception |
 
-Before a release, the same scenarios are run in Pravka’s text field and an external Notepad window. The localization test covers English defaults, four-language catalog completeness, persistence, invalid-language fallback, and live interface switching. All three interface pages are rendered in each of the four languages to check clipping and overlap at high DPI.
+The automated integration harness exercises actual Windows keyboard hooks, standard text fields and the generic UI Automation / SendInput path. Before publishing a release, also exercise real Notepad and supported browser/editor use manually. The localization test covers English defaults, four-language catalog completeness, persistence, invalid-language fallback, and live interface switching. All three interface pages are rendered in each of the four languages to check clipping and overlap at high DPI.
