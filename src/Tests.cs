@@ -52,6 +52,7 @@ namespace Pravka {
    check("ghbdtn", "ghbdtn", true, false);
    check("becuase", "becuase", false, false);
    check("малако", "малако", false, true);
+   ExceptionStoreTests.Run(state);
    engine.IgnoreForSession("првиет");
    check("првиет", "првиет", true, true);
    Decision cautious = engine.Check("компютре", true, true);

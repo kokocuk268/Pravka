@@ -184,7 +184,8 @@ namespace Pravka {
       var value = undo; undo = null; Reset(false);
       if (Native.ReplaceBeforeCaret(window, focus, value.After.Length + value.Delimiter.Length, value.Before + value.Delimiter)) {
        if (value.ChangedLayout && value.LayoutBefore != IntPtr.Zero) Native.RequestKeyboardLayout(window, value.LayoutBefore);
-       engine.Ignore(value.Before); Status = "Отменено · запомнил это слово как исключение";
+       bool saved = engine.Ignore(value.Before);
+       Status = saved ? "Отменено · запомнил это слово как исключение" : "Отменено · исключение только до перезапуска";
        importantUntil = DateTime.UtcNow.AddSeconds(2);
        if (Changed != null) Changed(); return new IntPtr(1);
       }

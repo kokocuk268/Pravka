@@ -173,6 +173,10 @@ namespace Pravka {
 
    var menu = new ContextMenuStrip();
    menu.Items.Add("Открыть Правку", null, (s, e) => Restore());
+   menu.Items.Add("Исключения…", null, (s, e) => {
+    Restore();
+    using (var dialog = new ExceptionManagerDialog(engine)) dialog.ShowDialog(this);
+   });
    menu.Items.Add("Пауза / продолжить", null, (s, e) => {
     if (timedPause.UntilUtc.HasValue) ResumeTemporarily();
     else master.Checked = !master.Checked;

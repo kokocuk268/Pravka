@@ -23,12 +23,11 @@ namespace Pravka {
   readonly HashSet<string> recognized = new HashSet<string>(StringComparer.Ordinal);
   readonly Dictionary<int,List<WordEntry>> buckets = new Dictionary<int,List<WordEntry>>();
   readonly Dictionary<string,string> known = new Dictionary<string,string>(StringComparer.Ordinal);
-  readonly HashSet<string> ignored = new HashSet<string>(StringComparer.Ordinal);
-  readonly string exceptionsPath;
+  readonly ExceptionStore exceptions;
   public int Count { get { return recognized.Count; } }
 
   public Engine(string root) {
-   exceptionsPath = Path.Combine(root, "exceptions.txt");
+   exceptions = new ExceptionStore(Path.Combine(root, "exceptions.txt"));
    foreach (string language in new[] { "ru", "en" }) {
     foreach (string line in File.ReadLines(Path.Combine(root, "data", language + "_50k.txt"), Encoding.UTF8)) {
      string[] parts = line.Split(' '); long frequency;
@@ -53,12 +52,6 @@ namespace Pravka {
     if (!buckets.TryGetValue(item.Key.Length, out bucket)) buckets[item.Key.Length] = bucket = new List<WordEntry>();
     bucket.Add(new WordEntry(item.Key, item.Value));
    }
-   if (File.Exists(exceptionsPath)) {
-    foreach (string line in File.ReadAllLines(exceptionsPath, Encoding.UTF8)) {
-     string value = line.Trim().ToLowerInvariant();
-     if (value.Length > 0 && value.All(Char.IsLetter)) ignored.Add(value);
-    }
-   }
 
    string correctionsPath = Path.Combine(root, "data", "corrections.txt");
    if (File.Exists(correctionsPath)) foreach (string line in File.ReadLines(correctionsPath, Encoding.UTF8)) {
@@ -70,14 +63,10 @@ namespace Pravka {
    }
   }
 
-  public void Ignore(string input) {
-   string value = input.ToLowerInvariant();
-   lock (ignored) {
-    if (!ignored.Add(value)) return;
-    try { File.AppendAllText(exceptionsPath, value + Environment.NewLine, Encoding.UTF8); } catch { }
-   }
-  }
-  internal void IgnoreForSession(string input) { lock (ignored) ignored.Add(input.ToLowerInvariant()); }
+  public bool Ignore(string input) { return exceptions.Remember(input); }
+  internal void IgnoreForSession(string input) { exceptions.IgnoreForSession(input); }
+  internal string[] SavedExceptions() { return exceptions.SavedWords(); }
+  internal bool RemoveException(string word) { return exceptions.Remove(word); }
 
   static bool Cyrillic(char value) { return value >= 'а' && value <= 'я' || value == 'ё'; }
   static bool SameAlphabet(string a, string b) { return Cyrillic(a[0]) == Cyrillic(b[0]); }
@@ -181,7 +170,7 @@ namespace Pravka {
    var unchanged = new Decision(input, "none", null);
    if (String.IsNullOrEmpty(input) || input.Length < 3 || input.Length > 32 || !input.All(Char.IsLetter)) return unchanged;
    string word = input.ToLowerInvariant();
-   lock (ignored) if (ignored.Contains(word)) return unchanged;
+   if (exceptions.Contains(word)) return unchanged;
    if (word.Any(Cyrillic) && word.Any(c => c >= 'a' && c <= 'z')) return unchanged;
 
    if (spelling && input.Length > 2 && Char.IsUpper(input[0]) && Char.IsUpper(input[1])
