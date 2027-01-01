@@ -4,14 +4,14 @@
 
 Un correcteur automatique gratuit et hors ligne pour Windows, avec bascule entre les dispositions de clavier russe et anglaise.
 
-![Pravka 0.4.2 — interface française (version de développement)](assets/pravka-ui-fr.png)
+![Pravka — interface française](assets/pravka-ui-fr.png)
 
 `првиет` → `привет` · `wrold` → `world` · `xnj ltkftim` → `что делаешь`
 
 ## Téléchargement
 
-1. Ouvrez la [version 0.4.1](https://github.com/kokocuk268/Pravka/releases/tag/v0.4.1).
-2. Téléchargez [Pravka-0.4.1-win-x64.zip](https://github.com/kokocuk268/Pravka/releases/download/v0.4.1/Pravka-0.4.1-win-x64.zip).
+1. Ouvrez la [version 0.4.3](https://github.com/kokocuk268/Pravka/releases/tag/v0.4.3).
+2. Téléchargez [Pravka-0.4.3-win-x64.zip](https://github.com/kokocuk268/Pravka/releases/download/v0.4.3/Pravka-0.4.3-win-x64.zip).
 3. Extrayez l’intégralité de l’archive ZIP et lancez `Pravka.exe`.
 
 Les corrections se déclenchent automatiquement après une espace ou un signe de ponctuation. Aucun raccourci spécial n’est nécessaire.
@@ -36,9 +36,9 @@ Pravka corrige le texte au fil de la saisie. Vous pouvez le mettre en pause à l
 
 Pravka fonctionne avec le Bloc-notes, les champs de texte standard des navigateurs et de nombreux éditeurs et applications de messagerie via les fonctions d’accessibilité de Windows. Certains champs de texte personnalisés peuvent ne pas être pris en charge. Si vous rencontrez ce problème, signalez l’application concernée dans un ticket GitHub.
 
-### Nouveautés en cours de développement (absentes de la version 0.4.1)
+### Nouveautés de la version 0.4.3
 
-Ces fonctions sont introduites dans le code source et ne sont pas incluses dans la version 0.4.1 téléchargeable :
+Cette version apporte :
 
 - **Pause temporaire :** choisissez 5, 15 ou 30 minutes dans le menu de la zone de notification. Pravka affiche l’heure de reprise et réactive automatiquement les corrections à l’expiration du délai, même après une mise en veille. Vous pouvez reprendre plus tôt ; la pause ne modifie pas les paramètres enregistrés et n’active pas Pravka si l’interrupteur principal est désactivé.
 - **Exceptions locales :** ajoutez, recherchez et supprimez les mots à ne pas corriger. Les annulations de correction y sont également enregistrées.

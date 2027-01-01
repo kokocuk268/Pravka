@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 — faster engine, multilingual interface and custom safeguards
 
 - Timed pauses of 5, 15 or 30 minutes from the system tray, with automatic resumption and early cancellation.
 - When corrections are disabled, the app no longer accumulates partially typed words; after a timed pause, it skips the current fragment to avoid correcting it only partially.

@@ -4,14 +4,14 @@
 
 A free, offline autocorrect and Russian/English keyboard layout switcher for Windows.
 
-![Pravka 0.4.2 — English interface (development build)](assets/pravka-ui-en.png)
+![Pravka — English interface](assets/pravka-ui-en.png)
 
 `првиет` → `привет` · `wrold` → `world` · `xnj ltkftim` → `что делаешь`
 
 ## Download
 
-1. Open the [0.4.1 release](https://github.com/kokocuk268/Pravka/releases/tag/v0.4.1).
-2. Download [Pravka-0.4.1-win-x64.zip](https://github.com/kokocuk268/Pravka/releases/download/v0.4.1/Pravka-0.4.1-win-x64.zip).
+1. Open the [0.4.3 release](https://github.com/kokocuk268/Pravka/releases/tag/v0.4.3).
+2. Download [Pravka-0.4.3-win-x64.zip](https://github.com/kokocuk268/Pravka/releases/download/v0.4.3/Pravka-0.4.3-win-x64.zip).
 3. Extract the entire ZIP archive and run `Pravka.exe`.
 
 Corrections happen automatically after a space or punctuation mark. No special shortcut is required.
@@ -36,9 +36,9 @@ Pravka corrects text as you type. You can pause it using the main switch or the 
 
 Pravka works with Notepad, standard browser text fields and many editors and messaging apps through Windows Accessibility. Custom text fields may not be supported. If you encounter one, please report the application in a GitHub issue.
 
-### New in development (not in release 0.4.1)
+### New in 0.4.3
 
-These features are being introduced in the source tree, not the downloadable 0.4.1 release:
+This release adds:
 
 - **Timed pause:** select 5, 15 or 30 minutes from the tray menu. Pravka shows when it will resume and automatically resumes when the time expires, even after sleep. You can resume early; a timed pause does not change saved settings or override the main switch when disabled.
 - **Local exception management:** add, search and remove words that should never be corrected; exceptions saved by undo appear here too.
@@ -46,7 +46,7 @@ These features are being introduced in the source tree, not the downloadable 0.4
 - **Faster and lighter:** an exact prefix index, compact dictionary cache and bounded in-memory memoization speed up hard typos. Background checks are event-driven. [Reproducible benchmarks](docs/PERFORMANCE.md).
 - **Interface languages:** English by default, with Russian, French and German available. The language selector changes the interface only; autocorrection still supports Russian and English.
 
-**Management dialogs (development build, example entries):**
+**Management dialogs (example entries):**
 
 <img src="assets/pravka-exceptions-en.png" alt="Word exception manager" width="46%"> <img src="assets/pravka-excluded-apps-en.png" alt="Application exclusions manager" width="46%">
 

@@ -4,14 +4,14 @@
 
 Eine kostenlose, offline arbeitende Autokorrektur und Umschaltung zwischen russischem und englischem Tastaturlayout für Windows.
 
-![Pravka 0.4.2 — deutsche Oberfläche (Entwicklungsversion)](assets/pravka-ui-de.png)
+![Pravka — deutsche Oberfläche](assets/pravka-ui-de.png)
 
 `првиет` → `привет` · `wrold` → `world` · `xnj ltkftim` → `что делаешь`
 
 ## Download
 
-1. Öffnen Sie die [Version 0.4.1](https://github.com/kokocuk268/Pravka/releases/tag/v0.4.1).
-2. Laden Sie [Pravka-0.4.1-win-x64.zip](https://github.com/kokocuk268/Pravka/releases/download/v0.4.1/Pravka-0.4.1-win-x64.zip) herunter.
+1. Öffnen Sie die [Version 0.4.3](https://github.com/kokocuk268/Pravka/releases/tag/v0.4.3).
+2. Laden Sie [Pravka-0.4.3-win-x64.zip](https://github.com/kokocuk268/Pravka/releases/download/v0.4.3/Pravka-0.4.3-win-x64.zip) herunter.
 3. Entpacken Sie das gesamte ZIP-Archiv und starten Sie `Pravka.exe`.
 
 Korrekturen erfolgen automatisch nach einem Leerzeichen oder Satzzeichen. Es ist keine besondere Tastenkombination erforderlich.
@@ -36,9 +36,9 @@ Pravka korrigiert Text während der Eingabe. Über den Hauptschalter oder das Me
 
 Pravka funktioniert über die Windows-Barrierefreiheitsfunktionen in Notepad, Standard-Textfeldern von Browsern und vielen Editoren und Messaging-Apps. Benutzerdefinierte Textfelder werden möglicherweise nicht unterstützt. Melden Sie die betroffene Anwendung in einem GitHub-Issue.
 
-### Neuerungen in Entwicklung (noch nicht in Version 0.4.1)
+### Neuerungen in Version 0.4.3
 
-Diese Funktionen werden im Quellcode eingeführt und sind nicht in der herunterladbaren Version 0.4.1 enthalten:
+Diese Version bietet:
 
 - **Zeitgesteuerte Pause:** Wählen Sie 5, 15 oder 30 Minuten im Menü des Infobereichs. Pravka zeigt die Uhrzeit der Fortsetzung an und setzt die Korrekturen nach Ablauf der Zeit automatisch fort, auch nach dem Ruhezustand des Computers. Sie können die Pause vorzeitig beenden; sie ändert keine gespeicherten Einstellungen und aktiviert Pravka nicht bei ausgeschaltetem Hauptschalter.
 - **Lokale Ausnahmen:** Fügen Sie Wörter hinzu, suchen und entfernen Sie Wörter, die nicht korrigiert werden sollen. Auch rückgängig gemachte Korrekturen werden hier gespeichert.
