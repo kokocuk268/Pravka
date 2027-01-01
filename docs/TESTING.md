@@ -34,6 +34,12 @@ Verified on Windows 11 x64 at 250% display scaling: 6/6 data hashes, 141/141 uni
 
 The optimized engine is checked against the baseline using an identical 6,064-query corpus (decision digest includes text, correction kind and suggestion). See [Performance](PERFORMANCE.md) for measured results, reproducible benchmarks, and limitations. The test suite also covers compact binary cache fallback, immutable default app exclusions, editable custom exclusions, word exception management and UI geometry in all four languages.
 
+## Development build 0.4.4
+
+Session statistics tests cover category totals, successful undos, counter reset, ignored decisions, four languages, modal geometry and real keyboard input. The integration harness stores its test exceptions in a temporary file, not in the app’s user exception list. Verified on Windows 11 x64: 147/147 unit checks, 17/17 quality assertions (6,000 sample cases), 90/90 localization and dialog checks, 30/30 real keyboard integration checks, and 6/6 data hashes. A run interrupted by loss of foreground aborted safely; the subsequent complete run passed.
+
+To render a preview with synthetic statistics (no hooks and no user data): `Pravka.exe --render-ui statistics.png statistics en`.
+
 ## Test examples
 
 | Typed | Result |

@@ -30,11 +30,24 @@ namespace Pravka {
     try {
      Application.EnableVisualStyles();
      Application.SetCompatibleTextRenderingDefault(false);
-     using (var form = new MainForm(root, false, true, args.Length > 3 ? args[3] : null)) {
+     string page = args.Length > 2 ? args[2] : "home";
+     string language = args.Length > 3 ? args[3] : null;
+     Form preview;
+     if (page == "statistics") {
+      L.SetLanguage(language);
+      var samples = new SessionStatistics();
+      for (int i = 0; i < 12; i++) samples.RecordApplied("typo");
+      for (int i = 0; i < 7; i++) samples.RecordApplied("layout");
+      for (int i = 0; i < 3; i++) samples.RecordApplied("caps");
+      samples.RecordUndo();
+      preview = new SessionStatisticsDialog(samples);
+     } else preview = new MainForm(root, false, true, language);
+     using (var form = preview) {
      form.ShowInTaskbar = false; form.StartPosition = FormStartPosition.Manual;
      form.Location = new Point(-3000, -3000); form.Opacity = 0.02;
      form.Show(); form.Refresh(); Application.DoEvents();
-     if (args.Length > 2) form.ShowPreviewPage(args[2]);
+     var main = form as MainForm;
+     if (main != null) main.ShowPreviewPage(page);
      form.Refresh(); Application.DoEvents(); Thread.Sleep(100); Application.DoEvents();
       using (var bitmap = new Bitmap(form.Width, form.Height)) {
        form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));

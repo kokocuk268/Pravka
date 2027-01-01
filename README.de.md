@@ -48,6 +48,10 @@ Diese Version bietet:
 
 [Beispiel: Wortausnahmen](assets/pravka-exceptions-en.png) · [Beispiel: ausgeschlossene Apps](assets/pravka-excluded-apps-en.png)
 
+### In Entwicklung (nicht in Version 0.4.3)
+
+- **Private Sitzungsstatistik:** zeigt korrigierte Tippfehler, Wörter im falschen Tastaturlayout, Groß-/Kleinschreibungsfehler und erfolgreiche Rücknahmen. Über die Startseite oder das Infobereichsmenü öffnen. Die Zähler bleiben im Speicher, lassen sich zurücksetzen und speichern keinen eingegebenen Text.
+
 ## Build und Tests
 
 Zum Kompilieren benötigen Sie Windows x64 und das systemseitige .NET Framework 4.x. Weder Internetzugang noch NuGet sind erforderlich.

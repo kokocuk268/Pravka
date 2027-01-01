@@ -48,6 +48,10 @@ Cette version apporte :
 
 [Exemple : exceptions de mots](assets/pravka-exceptions-en.png) · [Exemple : applications exclues](assets/pravka-excluded-apps-en.png)
 
+### En développement (hors version 0.4.3)
+
+- **Statistiques de session privées :** consultez le nombre de fautes, de mots saisis avec une mauvaise disposition et d’erreurs de casse corrigés, ainsi que les annulations réussies. Accessibles depuis l’accueil ou la zone de notification. Compteurs en mémoire, réinitialisables, sans conservation de texte saisi.
+
 ## Compilation et tests
 
 La compilation nécessite Windows x64 et le .NET Framework 4.x du système. Ni Internet ni NuGet ne sont nécessaires.

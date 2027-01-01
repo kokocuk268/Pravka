@@ -52,6 +52,7 @@ namespace Pravka {
    check("ghbdtn", "ghbdtn", true, false);
    check("becuase", "becuase", false, false);
    check("малако", "малако", false, true);
+   SessionStatistics.Test(state);
    ExceptionStoreTests.Run(state);
    EngineOptimizationTests.Run(state);
    DictionaryDataTests.Run(state);

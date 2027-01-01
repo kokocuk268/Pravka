@@ -37,8 +37,10 @@ namespace Pravka {
   readonly int dictionaryCount;
   public int Count { get { return dictionaryCount; } }
 
-  public Engine(string root) {
-   exceptions = new ExceptionStore(Path.Combine(root, "exceptions.txt"));
+  public Engine(string root) : this(root, Path.Combine(root, "exceptions.txt")) { }
+
+  internal Engine(string root, string exceptionPath) {
+   exceptions = new ExceptionStore(exceptionPath);
    var words = new Dictionary<string,long>(StringComparer.Ordinal);
    DictionaryData.Load(root,
     (word, frequency) => words[word] = frequency,

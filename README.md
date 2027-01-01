@@ -50,6 +50,12 @@ This release adds:
 
 <img src="assets/pravka-exceptions-en.png" alt="Word exception manager" width="46%"> <img src="assets/pravka-excluded-apps-en.png" alt="Application exclusions manager" width="46%">
 
+### In development (not in release 0.4.3)
+
+- **Private session statistics:** view how many typos, wrong-layout words, and capitalization mistakes were corrected, plus successful undos. Open Statistics from the Home page or tray menu. The counters stay in memory, can be reset, and do not store typed text.
+
+![Session statistics with sample counts](assets/pravka-session-statistics-en.png)
+
 ## Build and test
 
 Building from source requires Windows x64 and the system .NET Framework 4.x. Internet access and NuGet are not required.

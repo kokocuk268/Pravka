@@ -35,6 +35,7 @@ namespace Pravka {
      for (int i = 1; i < L.Codes.Length; i++) {
       selector.SelectedIndex = i;
       check("live selector: " + L.Codes[i], L.Current == L.Codes[i] && nav.Text == home[i] && form.Text == app[i]);
+      check("statistics link localized: " + L.Codes[i], form.Controls.Find("sessionStatisticsLink", true).Single().Text == L.Text("stats.link"));
       check("language persisted: " + L.Codes[i], L.ReadLanguage(settings) == L.Codes[i]);
       string[] values = File.ReadAllLines(settings);
       check("existing switches unchanged: " + L.Codes[i], values.Contains("enabled=false") && values.Contains("spelling=true") && values.Contains("layout=false"));

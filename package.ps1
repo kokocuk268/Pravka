@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'quality-test.ps1')
 & (Join-Path $PSScriptRoot 'localization-test.ps1')
 
-$version = '0.4.3'
+$version = '0.4.4'
 $dist = Join-Path $PSScriptRoot 'dist'
 $stage = Join-Path $PSScriptRoot ('.build\release-' + [Guid]::NewGuid().ToString('N'))
 $package = Join-Path $stage 'Pravka'

@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace Pravka {
  sealed class MainForm : Form {
-  const string Version = "0.4.3";
+  const string Version = "0.4.4";
   readonly string config;
   readonly float scale;
   readonly Toggle master, spelling, layout;
@@ -119,7 +119,16 @@ namespace Pravka {
    var statusCard = new RoundedPanel { Location = P(14, 3), Size = Z(452, 46), Radius = U(13) };
    statusCard.Controls.Add(new Pulse { Location = P(14, 12), Size = Z(22, 22) });
    status = LocalLabel("status.ready", 10F, Palette.Text, FontStyle.Bold, 49, 5, 382, 20);
-   count = LocalLabel("status.initialCount", 7.7F, Palette.Muted, FontStyle.Regular, 49, 25, 382, 16);
+   count = LocalLabel("status.initialCount", 7.7F, Palette.Muted, FontStyle.Regular, 49, 25, 280, 16);
+   count.AutoEllipsis = true;
+   var statistics = new LinkLabel {
+    Name = "sessionStatisticsLink", Location = P(331, 25), Size = Z(103, 17),
+    BackColor = Color.Transparent, LinkColor = Palette.Accent, ActiveLinkColor = Palette.Accent,
+    VisitedLinkColor = Palette.Accent, TextAlign = ContentAlignment.TopRight, Font = new Font("Segoe UI", 7.7F)
+   };
+   BindText(statistics, "stats.link");
+   statistics.LinkClicked += (s, e) => ShowStatistics();
+   statusCard.Controls.Add(statistics);
    status.AutoEllipsis = true;
    statusCard.Controls.Add(status); statusCard.Controls.Add(count); homePage.Controls.Add(statusCard);
 
@@ -220,6 +229,7 @@ namespace Pravka {
 
    var menu = new ContextMenuStrip();
    LocalMenu(menu.Items, "menu.open", (s, e) => Restore());
+   LocalMenu(menu.Items, "stats.title", (s, e) => ShowStatistics());
    LocalMenu(menu.Items, "menu.exceptions", (s, e) => ShowManagementDialog(() => new ExceptionManagerDialog(engine)));
    LocalMenu(menu.Items, "menu.excludedApps", (s, e) => ShowManagementDialog(() => new ExcludedAppsDialog(excludedApps)));
    LocalMenu(menu.Items, "menu.toggle", (s, e) => {
@@ -297,6 +307,10 @@ namespace Pravka {
    foreach (Action update in localized) update();
    if (hint != null) hint.Hide();
    Apply(true, true);
+  }
+
+  void ShowStatistics() {
+   if (controller != null) ShowManagementDialog(() => new SessionStatisticsDialog(controller.Statistics));
   }
 
   void ShowManagementDialog(Func<Form> createDialog) {

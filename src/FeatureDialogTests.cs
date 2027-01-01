@@ -59,6 +59,19 @@ namespace Pravka {
     var store = new ExcludedAppsStore(Path.Combine(folder, "excluded-apps.txt"));
     foreach (string language in L.Codes) {
      L.SetLanguage(language);
+     var stats = new SessionStatistics();
+     stats.RecordApplied("typo"); stats.RecordApplied("typo"); stats.RecordApplied("layout"); stats.RecordApplied("caps"); stats.RecordUndo();
+     using (var dialog = new SessionStatisticsDialog(stats)) {
+      var total = Find<Label>(dialog, "statsTotal");
+      var reset = Find<Button>(dialog, "statsReset");
+      check("statistics dialog fits " + language, dialog.Text == L.Text("stats.title") && Fits(dialog));
+      check("statistics dialog shows counts " + language, total.Text == "4"
+       && Find<Label>(dialog, "statsTypos").Text == "2" && Find<Label>(dialog, "statsLayouts").Text == "1"
+       && Find<Label>(dialog, "statsCapitals").Text == "1" && Find<Label>(dialog, "statsUndone").Text == "1");
+      Click(reset);
+      check("statistics dialog resets counters " + language, total.Text == "0" && stats.Total == 0 && stats.Undone == 0 && !reset.Enabled && Fits(dialog));
+      check("statistics dialog close supports Escape " + language, dialog.CancelButton == Find<Button>(dialog, "statsClose"));
+     }
      using (var dialog = new ExceptionManagerDialog(engine)) {
       var entry = Find<TextBox>(dialog, "exceptionEntry");
       var filter = Find<TextBox>(dialog, "exceptionSearch");

@@ -31,7 +31,8 @@ namespace Pravka {
   Undo undo;
 
   public bool Enabled = true, Spelling = true, Layout = true;
-  public volatile int Corrections;
+  internal readonly SessionStatistics Statistics = new SessionStatistics();
+  public int Corrections { get { return Statistics.Total; } }
   internal string IntegrationDiagnostic;
   internal bool ExclusionsUnavailable { get { return excludedApps != null && excludedApps.LoadFailed; } }
   Func<string> statusMessage = () => L.Text("status.checking");
@@ -296,6 +297,7 @@ namespace Pravka {
       var value = undo; undo = null; Reset(false);
       if (Native.ReplaceBeforeCaret(window, focus, value.After.Length + value.Delimiter.Length, value.Before + value.Delimiter)) {
        if (value.ChangedLayout && value.LayoutBefore != IntPtr.Zero) Native.RequestKeyboardLayout(window, value.LayoutBefore);
+       Statistics.RecordUndo();
        bool saved = engine.Ignore(value.Before);
        Feedback(() => L.Text(saved ? "status.undo_saved" : "status.undo_session"));
        return new IntPtr(1);
@@ -336,7 +338,7 @@ namespace Pravka {
       if (replaced) {
        undo = new Undo { Before = input, After = decision.Text, Delimiter = ending, Target = target,
         LayoutBefore = layoutBefore, ChangedLayout = decision.Kind == "layout" };
-       Corrections++; Feedback(() => L.Text("status.corrected", input, decision.Text));
+       Statistics.RecordApplied(decision.Kind); Feedback(() => L.Text("status.corrected", input, decision.Text));
        return new IntPtr(1);
       }
       if (decision.Suggestion != null && Suggest != null) Suggest(decision.Suggestion);

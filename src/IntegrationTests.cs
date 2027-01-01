@@ -16,7 +16,7 @@ namespace Pravka {
    readonly TextBox generic;
    readonly TextBox dummy, password, readOnly;
    ExcludedAppsStore exclusions;
-   string exclusionPath;
+   string exclusionPath, exceptionPath;
    readonly List<string> lines = new List<string>();
    Controller controller;
    int failed;
@@ -119,7 +119,8 @@ namespace Pravka {
      Activate(); BringToFront(); Native.SetForegroundWindow(Handle); dummy.Focus(); Pump();
      exclusionPath = Path.Combine(Path.GetTempPath(), "pravka-integration-exclusions-" + Guid.NewGuid().ToString("N") + ".txt");
      exclusions = new ExcludedAppsStore(exclusionPath);
-     controller = new Controller(this, new Engine(root), exclusions, true);
+     exceptionPath = Path.Combine(Path.GetTempPath(), "pravka-integration-exceptions-" + Guid.NewGuid().ToString("N") + ".txt");
+     controller = new Controller(this, new Engine(root, exceptionPath), exclusions, true);
 
      Activate(); BringToFront(); editor.Focus(); Native.FocusForTest(Handle, editor.Handle); Pump();
      Check("test field has keyboard focus", Native.GetForegroundWindow() == Handle && Native.Focus(Handle) == editor.Handle,
@@ -155,6 +156,7 @@ namespace Pravka {
      TypePhysical("wrold"); Pump();
      Check("English typo is replaced", editor.Text == "world ", editor.Text);
      Check("typo keeps EN layout", Native.CurrentLanguage(Handle) == 0x0409, Native.CurrentLanguage(Handle).ToString("x4"));
+     Check("successful corrections counted by kind", controller.Statistics.Layouts == 3 && controller.Statistics.Typos == 1 && controller.Corrections == 4 && controller.Statistics.Undone == 0, "");
 
      SelectAllAndDelete();
      Check("Ctrl+A Backspace clears instead of undoing", editor.Text == "", editor.Text);
@@ -208,6 +210,13 @@ namespace Pravka {
      controller.ResetState(); editor.Clear(); SelectLanguage(0x0409);
      Thread.Sleep(2100); Pump(); TypePhysical("ghbdtn"); Pump();
      Check("typing after idle and removing exclusion still corrects", editor.Text == "привет " && controller.Corrections == beforeProtected+1, editor.Text);
+     int applied = controller.Corrections;
+     Key(0x08); Pump();
+     Check("successful undo counted separately", editor.Text == "ghbdtn " && controller.Statistics.Undone == 1 && controller.Corrections == applied, editor.Text);
+     controller.Statistics.Reset();
+     Check("reset clears counters without changing application state", controller.Enabled && controller.Corrections == 0 && controller.Statistics.Undone == 0, "");
+     controller.ResetState(); editor.Clear(); SelectLanguage(0x0409); TypePhysical("becuase"); Pump();
+     Check("new correction counted after stats reset", editor.Text == "because " && controller.Statistics.Typos == 1 && controller.Corrections == 1, editor.Text);
     }
     catch (Exception error) {
      failed++; lines.Add("FAIL | integration exception | " + error);
@@ -217,6 +226,7 @@ namespace Pravka {
      Native.GenericForTest = IntPtr.Zero;
      if (controller != null) { controller.Dispose(); controller = null; }
      if (exclusionPath != null) try { File.Delete(exclusionPath); } catch { }
+     if (exceptionPath != null) try { File.Delete(exceptionPath); } catch { }
      lines.Add("Failed: " + failed);
      Close();
     }

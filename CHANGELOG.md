@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Private in-memory session statistics show successful typo, keyboard-layout and capitalization corrections, plus undos. Open from the Home page or tray menu; reset the counts at any time.
+
 ## 0.4.3 — faster engine, multilingual interface and custom safeguards
 
 - Timed pauses of 5, 15 or 30 minutes from the system tray, with automatic resumption and early cancellation.
